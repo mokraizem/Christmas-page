@@ -1,7 +1,7 @@
 # Christmas page: plan
 
 Last updated: 24 December 2026
-Status: **stack agreed. Docker setup is ready. The concept and the open questions in section 2 still need Mohammed's answer before any section is built.**
+Status: **all eight sections are built and tested in Docker. Open: Mohammed's review, and the real names and messages.**
 
 ## 1. Project rules
 
@@ -15,17 +15,18 @@ Status: **stack agreed. Docker setup is ready. The concept and the open question
 
 ## 2. Concept
 
-**One house, from 4:40 pm on Christmas Eve to 7:00 on Christmas morning.** Scrolling moves the clock. Each section is a moment in that evening with one thing to do in it, and what the visitor does is kept: the ornaments they hang are still on the tree the next morning.
+**One house, from 4:40 pm on Christmas Eve to 7:00 on Christmas morning.** Scrolling moves the clock. Each section is a moment in that evening with something to do in it, and what the visitor does is kept: the ornaments they hang are still on the tree the next morning.
 
-This is a proposal. It gives every animation a reason to exist, and it is hard to mistake for a template.
+Approved by Mohammed on 24 December 2026, with one addition: a fully dark section between the first and second, where a tree lights up while scrolling and "Merry Christmas" appears.
 
-Still needed from Mohammed:
+Assumed, easy to change:
 
-- Who will open the page: family, friends, a partner, customers?
-- When it must be ready. If it is for tomorrow, build only sections 1, 2 and 7 first.
-- Real messages and names for the cards, and the note inside the gift. None will be invented.
-- Language: English, Arabic or both. Arabic needs a right-to-left layout and a different typeface, so it must be known before building.
-- Sound: yes or no. It would start muted either way.
+- English, for family and friends.
+- Sound is off until the visitor turns it on. Only the bells and the midnight strokes make sound.
+
+Still needed from Mohammed, in `src/content.ts`:
+
+- Names and messages for the five cards, the name on the gift tag and the note inside. They are in [brackets] now.
 
 ## 3. Stack
 
@@ -86,20 +87,23 @@ The Three.js WebGPU build measures 230 KB, and a maintainer says swapping render
 
 | # | Time | Scene | Mouse | Runs on |
 |---|---|---|---|---|
-| 1 | 4:40 pm | A frosted window over the street | **Drag** wipes the frost. **Click** a street lamp to light it. **Hold** to breathe fog back. **Double click** the sill to knock the snow off | Anime.js for the drawn street, Canvas 2D for the frost |
-| 2 | 5:30 pm | The tree and a box of ornaments | **Drag** ornaments onto branches. **Drag** empty space to turn the tree. **Click** a bulb to switch it. **Double click** an ornament to spin it | Three.js, Anime.js for the lights |
-| 3 | 7:00 pm | Baking tray | **Click** to cut a biscuit. **Drag** to pipe icing. **Double click** to take a bite | Anime.js path morphing and drawing |
-| 4 | 8:30 pm | Cards hung on a string | **Hover** swings a card. **Drag** slides it along the string. **Double click** opens it to read | Motion |
-| 5 | 10:00 pm | A rack of eight bells | **Hover** nudges a bell by the speed of the pointer. **Click** rings it. **Double click** replays what was just played | Motion springs, Web Audio |
-| 6 | 11:55 pm | The house going to sleep | **Drag** the clock hand and the night moves with it, the same as scrolling. **Hover** a window to light it. **Double click** at midnight to strike twelve | GSAP timeline, driven through Lenis |
-| 7 | 7:00 am | The same tree in daylight, with one gift | **Drag** the ribbon to untie it. **Click** the lid. **Double click** the paper to crumple it | Three.js, same scene as section 2 |
+| 1 | 4:40 pm | A frosted window over the street | **Drag** wipes the frost. **Click** a street lamp. **Hold** breathes fog back. **Double click** the sill to knock the snow off | Canvas 2D, Anime.js |
+| 2 | 5:00 pm | The town square, fully dark. Scrolling lights the tree from the bottom up, then the star, then the "Merry Christmas" sign | **Move** carries a lantern in the dark. **Drag** turns the tree. **Click** sends a new colour round the lights. **Double click** runs the lights again. **Click** a letter to switch it | Three.js, GSAP for the scroll, Anime.js for the lights |
+| 3 | 5:30 pm | The tree at home and a box of ornaments | **Drag** ornaments onto the tree, or move ones already there. **Drag** empty space to turn it. **Click** a bulb. **Double click** an ornament to spin it | Three.js, Motion, Anime.js |
+| 4 | 7:00 pm | Baking | **Click** the dough to cut. **Drag** over a biscuit to ice it. **Click** the band of the bag for another colour. **Double click** to take a bite. **Hover** or **click** the rolling pin | Anime.js |
+| 5 | 8:30 pm | Cards hung on a string | **Hover** swings a card. **Drag** slides it. **Double click** opens it | Motion |
+| 6 | 10:00 pm | Eight bells | **Hover** nudges, harder when faster. **Click** or keys 1 to 8 ring. **Double click** the beam replays | Motion, Web Audio |
+| 7 | 11:55 pm | The house going to sleep | **Drag** the red hand, the same as scrolling. **Hover** a window to light it. **Double click** the moon at midnight to strike twelve | GSAP timeline, driven through Lenis |
+| 8 | 7:00 am | The same tree in daylight, with one gift | **Drag** the ribbon. **Click** the lid. **Double click** the paper. **Drag** the tree to turn it | Three.js, Motion, Anime.js |
+
+Replaying the bells is a double click on the beam, not on a bell, because "Jingle Bells" needs the same bell three times in a row.
 
 Rules for all sections:
 
 - Each action has a visible cue in the scene, such as a clear patch already wiped in the frost. No instruction badges.
 - Double click is always an extra. Nothing essential hides behind it.
 - Everything also works by touch and by keyboard. Apple asks for a simple alternative to every gesture.
-- Hung ornaments are saved in the browser and used again in section 7.
+- Hung ornaments are saved in the browser and used again in section 8.
 
 ## 5. Apple design rules
 
@@ -140,7 +144,7 @@ Apple's design system is written for apps, so the numbers marked as ours are tra
 | Purple and blue gradients, neon glow | Flat colours from the scene: spruce `#1F3B2D`, wrapping red `#B3261E`, lamp yellow `#F2B441`, snow `#EEF2F0`, ink `#17211B` |
 | Inter, or a large italic serif | Grenze Gotisch for titles, close to old carol sheets, with Atkinson Hyperlegible Next for reading. To be judged on screen before it is final |
 | Badge, centred headline, two buttons | The page opens on the frosted window. The first thing to do is wipe it |
-| Rows of matching icon cards | Cards exist in section 4 only, as real greeting cards in different sizes |
+| Rows of matching icon cards | Cards exist in section 5 only, as real greeting cards in different sizes |
 | Glass as decoration | Glass on the toolbar only |
 | The same fade-in everywhere | No scroll fade-ins. Things move because of a hand, the clock or a physical cause |
 | Emoji, sparkles, stock or AI pictures | Drawn SVG and modelled objects made for this page |
@@ -158,15 +162,15 @@ Red on spruce green has a contrast of only 1.87:1, so red text never sits on gre
 ## 7. Performance
 
 - One loop: GSAP's ticker drives Lenis and the Three.js render. Lenis `autoRaf` stays off, or it would advance twice per frame.
-- One Three.js canvas, shared by sections 2 and 7. It draws only when something changes and stops off screen.
-- Needles, bulbs and ornaments are instanced meshes. Pixel ratio is capped at 2.
+- One WebGL context for sections 2, 3 and 8. Its picture is copied to a plain canvas in each section. It draws only when something changes and stops off screen.
+- Each tree is one mesh and its bulbs are one instanced mesh. Pixel ratio is capped at 2.
 - Page animations use `transform` and `opacity`. No animated blur, shadow or size.
 - Each section starts when it comes near and is cleaned up when it leaves.
 - `content-visibility` is not used around ScrollTrigger sections, because it breaks their position calculations.
 - Fonts are served from the site itself, only the weights in use.
 - Reduced motion is respected throughout. Lenis does it by default; the others are set up by us.
 
-Targets, to be measured on the finished build: under 100 KB of JavaScript before the first interaction, 60 frames per second on a normal laptop, largest paint under 2.5 s. Lenis is limited to 60 fps in Safari.
+Measured on the finished build: 78 KB of JavaScript (gzipped) for the first section, under the 100 KB target. The 3D code is 152 KB with Anime.js included and is fetched in the background. Wheel-scrolling the whole page for 15.5 s used 3 s of script time, on a test machine without a graphics card. Frames per second still need a look on a real PC. Lenis is limited to 60 fps in Safari.
 
 ## 8. Docker
 
@@ -193,50 +197,37 @@ Commands, run in PowerShell from the project folder:
 
 The app has no database or volumes, so `down` loses nothing.
 
-## 9. Planned folder structure
+## 9. Folder structure
 
 ```
 Christmas/
   plan.md
-  Dockerfile
-  compose.yaml
-  .dockerignore
-  .gitignore
-  .gitattributes
-  dev.bat
-  nginx.conf
-  package.json
-  package-lock.json
-  tsconfig.json
-  vite.config.ts
+  Dockerfile, compose.yaml, nginx.conf, dev.bat
+  package.json, package-lock.json, tsconfig.json, vite.config.ts
   src/
     index.html
-    main.ts
-    fonts/
-    core/        loop, scroll, saved state, reduced motion
-    styles/      tokens, base
-    sections/    window, tree, baking, cards, bells, midnight, morning
-    three/       renderer, tree scene
+    main.ts      list of sections, toolbar, clock
+    content.ts   every word on the page
+    core/        scroll, scene, saved state, sound
+    styles/      main.css
+    fonts/       both typefaces and their licences
+    art/         drawing helpers, houses, ornaments, card pictures
+    three/       shared renderer, tree, 3D ornaments
+    sections/    window, square, tree, baking, cards, bells, midnight, morning
+    public/      icon
 ```
 
 ## 10. Steps
 
 - [x] 0. Research and this plan
-- [ ] 1. Mohammed agrees the concept and the open questions (stack agreed)
-- [x] 2. Docker setup and an empty page that runs
-- [ ] 3. Design tokens, type, toolbar, scroll and clock
-- [ ] 4. Section 1, the window. Mohammed reviews the look before the rest is built
-- [ ] 5. Section 2, the tree
-- [ ] 6. Section 7, the morning
-- [ ] 7. Section 4, the cards
-- [ ] 8. Section 3, baking
-- [ ] 9. Section 5, the bells
-- [ ] 10. Section 6, midnight
-- [ ] 11. Keyboard, touch, reduced motion, small screens
-- [ ] 12. Performance measurements and slop review
-- [ ] 13. Production image
-
-Sections 1, 2 and 7 come first because together they already make a complete, smaller page.
+- [x] 1. Concept and design approved
+- [x] 2. Docker setup
+- [x] 3. Type, toolbar, scroll and clock
+- [x] 4. All eight sections
+- [x] 5. Keyboard, touch, reduced motion, phone and wide screens
+- [x] 6. Production image built and tested
+- [ ] 7. Mohammed reviews it on the PC
+- [ ] 8. Real names and messages in `src/content.ts`
 
 ## 11. Decisions
 
@@ -245,7 +236,7 @@ Sections 1, 2 and 7 come first because together they already make a complete, sm
 | 24 Dec 2026 | Project rules in section 1 | Mohammed |
 | 24 Dec 2026 | Stack: Vite + TypeScript, no framework | Mohammed |
 | 24 Dec 2026 | `dev.bat` holds all Docker commands | Mohammed |
-| Open | Concept and section list | |
+| 24 Dec 2026 | Design approved, plus a dark section with a tree that lights on scroll and "Merry Christmas" | Mohammed |
 
 ## 12. Sources
 
