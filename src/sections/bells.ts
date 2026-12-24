@@ -3,7 +3,6 @@ import { captions } from '../content';
 import { BRASS, INK, LAMP, RED, circle, n, path, poly, rect, words } from '../art/draw';
 import type { Scene } from '../core/scene';
 import { strike } from '../core/sound';
-import { state } from '../core/state';
 
 /** C major, C5 to C6. */
 const NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5];
@@ -27,7 +26,8 @@ export function mount(scene: Scene): void {
   const sizes = [184, 170, 157, 145, 134, 124, 115, 107].map((w) => w * scene.pick(1, 0.7));
   // One beam on a wide screen, two on a tall one.
   const beams = tall ? [{ y: 226, from: 0, to: 4, x: 20, w: 560 }, { y: 518, from: 4, to: 8, x: 20, w: 560 }] : [{ y: 96, from: 0, to: 8, x: 60, w: 1320 }];
-  let art = rect(-3000, -2000, 8000, 5000, '#17302a');
+  const wall = rect(-3000, -2000, 8000, 5000, '#17302a');
+  let art = '';
   let hung = '';
   for (const { y, from, to, x, w } of beams) {
     art += rect(x, y + 16, w, 40, '#0e1f1a', 8);
@@ -44,23 +44,14 @@ export function mount(scene: Scene): void {
       at += size + gap;
     });
   }
-  const svg = scene.svg(art + hung + (tall ? words('10:00', 300, 160, 190, LAMP, 'middle') : words('10:00', 1376, 812, 250, LAMP, 'end')));
+  // Beam and bells are let down together while the section comes up.
+  const svg = scene.svg(wall + `<g class="rig">${art}${hung}</g>` + (tall ? words('10:00', 300, 160, 190, LAMP, 'middle') : words('10:00', 1376, 812, 250, LAMP, 'end')));
 
   const says = scene.say(captions.bells, { x: 72, y: 640, w: 470 }, { x: 30, y: 780, w: 540 }, '#eef2f0');
   const tune = scene.html('p', 'tune', scene.pick({ x: 72, y: 722, w: 640 }, { x: 30, y: 866, w: 540 }));
   tune.setAttribute('aria-label', TUNE_TEXT);
   tune.innerHTML = [...TUNE_TEXT].map((c) => (/\d/.test(c) ? `<span aria-hidden="true">${c}</span>` : c)).join('');
   const steps = [...tune.querySelectorAll('span')];
-  const soundOn = scene.html('button', 'capsule inline');
-  soundOn.type = 'button';
-  // On a phone the same switch is in the toolbar right below.
-  soundOn.textContent = 'Turn sound on';
-  soundOn.style.cssText = 'left:5%;top:87.500%;background:#f2b441;color:#17211b';
-  scene.on(soundOn, 'click', () => state.set({ sound: true }));
-  const showSound = (): void => void (soundOn.hidden = state.sound || tall);
-  scene.cleanup(state.onChange(showSound));
-  showSound();
-
   let step = 0;
   let played: { bell: number; at: number }[] = [];
   let replaying = false;
@@ -70,12 +61,20 @@ export function mount(scene: Scene): void {
     const hang = node.querySelector<SVGGElement>('.hang')!;
     const tongue = node.querySelector<SVGGElement>('.tongue')!;
     const angle = motionValue(0);
+    let breeze = 0;
     scene.cleanup(
-      angle.on('change', (v) => {
-        hang.setAttribute('transform', `rotate(${n(v * 10) === '0' ? 0 : v.toFixed(2)})`);
-        tongue.setAttribute('transform', `rotate(${(-v * 0.7).toFixed(2)})`);
-      }),
+      angle.on('change', () => paint()),
     );
+    const paint = (): void => {
+      const v = angle.get() + breeze;
+      hang.setAttribute('transform', `rotate(${v.toFixed(2)})`);
+      tongue.setAttribute('transform', `rotate(${(-v * 0.7).toFixed(2)})`);
+    };
+    // They stir in the draught, too gently to ring.
+    scene.frame((time) => {
+      breeze = scene.moving ? Math.sin(time * (1.1 + i * 0.09) + i * 0.8) * 2.4 : 0;
+      paint();
+    });
     /** Heavier bells swing slower. */
     const push = (velocity: number): void => {
       if (scene.moving) animate(angle, 0, { type: 'spring', stiffness: 60 + i * 14, damping: 2.2 + i * 0.25, velocity });
@@ -90,6 +89,7 @@ export function mount(scene: Scene): void {
     window.setTimeout(() => numbers[i]!.setAttribute('fill', '#8fb3a6'), 420);
   }
   function play(i: number): void {
+    stopShow();
     const now = performance.now();
     // A long pause starts a new tune.
     if (played.length && now - played[played.length - 1]!.at > 4000) played = [];
@@ -100,6 +100,41 @@ export function mount(scene: Scene): void {
     steps.forEach((digit, k) => digit.classList.toggle('hit', k < step));
     if (step === TUNE.length) says.textContent = captions.bellsDone;
   }
+  // The first time the bells come into view they play the opening once by themselves.
+  const BEATS = [1, 1, 2, 1, 1, 2, 1, 1, 1.5, 0.5, 4];
+  let showing: number[] = [];
+  let shown = false;
+  function stopShow(): void {
+    if (!showing.length) return;
+    showing.forEach((timer) => window.clearTimeout(timer));
+    showing = [];
+    steps.forEach((digit) => digit.classList.remove('hit'));
+  }
+  function show(): void {
+    let beat = 0;
+    TUNE.forEach((bellNumber, k) => {
+      showing.push(window.setTimeout(() => {
+        if (!scene.active) return stopShow();
+        ring(bellNumber - 1);
+        steps[k]!.classList.add('hit');
+      }, 500 + beat * 330));
+      beat += BEATS[k]!;
+    });
+    showing.push(window.setTimeout(stopShow, 500 + beat * 330));
+  }
+  scene.cleanup(stopShow);
+  const rig = svg.querySelector('.rig')!;
+  let down = false;
+  scene.arrive((p) => {
+    rig.setAttribute('transform', `translate(0,${(-560 * (1 - p) ** 2).toFixed(1)})`);
+    down = p >= 0.97;
+  });
+  scene.frame(() => {
+    if (!down || shown || !scene.moving) return;
+    shown = true;
+    show();
+  });
+
   function replay(): void {
     if (replaying || !played.length) return;
     replaying = true;

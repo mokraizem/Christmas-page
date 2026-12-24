@@ -2,6 +2,7 @@ import { animate, createDrawable, morphTo, stagger, utils } from 'animejs';
 import { captions } from '../content';
 import { INK, LAMP, RED, SNOW, SPRUCE, circle, group, line, n, path, poly, rect, star, words, type XY } from '../art/draw';
 import type { Point, Scene } from '../core/scene';
+import { noise } from '../core/sound';
 
 type Cutter = 'star' | 'tree' | 'house' | 'moon' | 'bell';
 
@@ -48,6 +49,7 @@ export function mount(scene: Scene): void {
     y: tray.y + 46 + ((tray.h - 92) * (Math.floor(i / tray.cols) + 0.5)) / tray.rows,
   }));
 
+  const tray3 = scene.pick([0.2, 0.5, 0.8], [0.2, 0.5, 0.8]);
   const board = scene.svg(
     `${rect(-3000, -2000, 8000, 5000, LAMP)}${[-600, -300, 0, 300, 600, 900, 1200].map((y) => rect(-3000, y, 8000, 5, '#d99a2b')).join('')}
     <g transform="translate(${dough.x},${dough.y}) scale(${dough.s})">
@@ -61,11 +63,11 @@ export function mount(scene: Scene): void {
       ${rect(-250, -36, 500, 72, '#8f2019', 10, 'transform="translate(6,12)"')}${rect(-250, -36, 500, 72, RED, 10)}
       ${rect(-250, -24, 500, 12, '#c8402f', 0, 'class="shine"')}${rect(-330, -15, 80, 30, INK, 15)}${rect(250, -15, 80, 30, INK, 15)}
     </g></g>
-    ${rect(tray.x + 12, tray.y + 14, tray.w, tray.h, '#c98a1f', 30)}${rect(tray.x, tray.y, tray.w, tray.h, SPRUCE, 30)}
+    <g class="tray">${rect(tray.x + 12, tray.y + 14, tray.w, tray.h, '#c98a1f', 30)}${rect(tray.x, tray.y, tray.w, tray.h, SPRUCE, 30)}
     ${rect(tray.x + 16, tray.y + 16, tray.w - 32, tray.h - 32, '#2e5542', 18)}${rect(tray.x + 28, tray.y + 30, tray.w - 44, tray.h - 46, '#274a39', 14, 'class="live tin"')}
-    <g class="biscuits"></g><g class="crumbs"></g>
+    <g class="steam">${tray3.map(() => line('', SNOW, 15, 'opacity="0"')).join('')}</g><g class="biscuits"></g><g class="crumbs"></g>
     <g class="bag"><g transform="rotate(38)">${poly([[0, 0], [20, -34], [-20, -34]], '#8fa39c')}${path('M-22,-32 L22,-32 L64,-190 C30,-214 -40,-210 -64,-186Z', '#cbd8d4')}
-      ${path('M-22,-32 L4,-32 L18,-204 C-20,-208 -44,-202 -64,-186Z', SNOW)}${rect(-66, -206, 132, 20, RED, 8, 'class="live tap band"')}</g></g>
+      ${path('M-22,-32 L4,-32 L18,-204 C-20,-208 -44,-202 -64,-186Z', SNOW)}${rect(-66, -206, 132, 20, RED, 8, 'class="live tap band"')}</g></g></g>
     ${tall ? words('7:00', 30, 168, 170, INK) : words('7:00', 64, 812, 220, INK)}`,
   );
   scene.say(captions.baking, { x: 470, y: 706, w: 290 }, { x: 330, y: 66, w: 240 }, INK);
@@ -85,9 +87,42 @@ export function mount(scene: Scene): void {
   }
   const put = (node: SVGElement, at: Point, more = ''): void => node.setAttribute('transform', `translate(${n(at.x)},${n(at.y)}) ${more}`);
   drawCutter();
-  put(cutter, { x: 570, y: 250 });
+  const cutterRest = { x: 570, y: 250 };
+  put(cutter, cutterRest);
+  // Hot from the oven: the tray slides in, and steams. The cutter rocks until it is picked up.
+  const trayNode = find('.tray');
+  const steam = [...find('.steam').children];
+  let idle = true;
+  let here = false;
+  let rolled = false;
+  scene.arrive((p) => {
+    trayNode.setAttribute('transform', `translate(${(scene.pick(720, 640) * (1 - p) ** 2).toFixed(1)},0)`);
+    here = p >= 0.9;
+  });
+  scene.frame((time) => {
+    if (here && !rolled) {
+      rolled = true;
+      if (scene.moving) roll();
+    }
+    if (!scene.moving) return void steam.forEach((wisp) => wisp.setAttribute('opacity', '0'));
+    steam.forEach((wisp, i) => {
+      const age = (time * 0.26 + i * 0.37) % 1;
+      const x = tray.x + tray.w * tray3[i]!;
+      const y = tray.y + tray.h * 0.62 - age * tray.h * 0.62;
+      const lean = Math.sin(time * 1.4 + i * 2) * 26;
+      wisp.setAttribute('d', `M${n(x)},${n(y)} c${n(lean)},-34 ${n(-lean)},-62 0,-96 s${n(-lean)},-62 0,-96`);
+      wisp.setAttribute('opacity', (Math.sin(age * Math.PI) * 0.42).toFixed(3));
+    });
+    if (idle) put(cutter, { x: cutterRest.x, y: cutterRest.y + Math.sin(time * 2.2) * 7 }, `rotate(${n(Math.sin(time * 1.6) * 9)})`);
+  });
   top.style.cursor = 'none';
-  scene.on(top, 'pointermove', (event) => put(cutter, inDough(scene.point(event)), 'scale(1.06)'));
+  scene.on(top, 'pointerleave', () => {
+    idle = true;
+  });
+  scene.on(top, 'pointermove', (event) => {
+    idle = false;
+    put(cutter, inDough(scene.point(event)), 'scale(1.06)');
+  });
 
   const biscuits: Biscuit[] = [];
   const shelf = find('.biscuits');
@@ -144,6 +179,7 @@ export function mount(scene: Scene): void {
     const kind = shapeNow();
     const d = SHAPES[kind].split(' M')[0]!;
     taken.push(at);
+    noise.cut();
     holes.insertAdjacentHTML('beforeend', group(path(d, '#c9a566', 'stroke="#c9a566" stroke-width="8" stroke-linejoin="round"') + path(d, '#f7c968', 'transform="translate(3,5)"'), `translate(${n(at.x)},${n(at.y)})`));
     bake(kind, spot, { x: at.x * dough.s + dough.x, y: at.y * dough.s + dough.y }, false);
     turn++;
@@ -170,6 +206,7 @@ export function mount(scene: Scene): void {
     taken.length = 0;
     if (!scene.moving) return void (holes.innerHTML = '');
     rolling = true;
+    noise.roll();
     const reach = scene.pick(-330, -420);
     animate(roller, { translateY: [{ to: reach, duration: 520, ease: 'inOut(2)' }, { to: reach * 0.35, duration: 420, ease: 'inOut(2)' }, { to: 0, duration: 420, ease: 'inOut(2)' }], onComplete: () => (rolling = false) });
     animate(shine, { translateY: [0, 40, 0, 30, 0], duration: 1360, ease: 'linear' });
@@ -196,6 +233,7 @@ export function mount(scene: Scene): void {
   const band = find('.band');
   const nextIcing = (): void => {
     icing = (icing + 1) % ICINGS.length;
+    noise.click();
     band.setAttribute('fill', [RED, '#8f2019', '#2f7a55'][icing]!);
     const cloth = bag.querySelectorAll('path');
     cloth[0]!.setAttribute('fill', ['#cbd8d4', '#8f2019', '#2f7a55'][icing]!);
@@ -250,6 +288,7 @@ export function mount(scene: Scene): void {
   function bite(biscuit: Biscuit, at: Point): void {
     if (!biscuit.ready) return;
     biscuit.bites++;
+    noise.bite();
     const away = Math.max(1, Math.hypot(at.x, at.y));
     // The first bite comes from the edge nearest the pointer, later ones go further in.
     const reach = [58, 34, 0][biscuit.bites - 1] ?? 0;

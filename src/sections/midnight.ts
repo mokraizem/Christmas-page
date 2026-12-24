@@ -1,13 +1,24 @@
 import { captions } from '../content';
 import { INK, LAMP, RED, SNOW, circle, clamp, dice, line, n, path, poly, rect, words } from '../art/draw';
 import { house, type Pane } from '../art/house';
+import { snowfall } from '../art/snowfall';
 import type { Scene } from '../core/scene';
 import { gsap, scrollTo } from '../core/scroll';
-import { strike } from '../core/sound';
+import { noise, strike } from '../core/sound';
 
 const START = 330; // five to twelve, in degrees
 /** Midnight is reached here, so there is time left to stand still in it. */
 const TWELVE = 0.8;
+
+/** A sleigh and two reindeer against the moon, flying to the right. */
+function sleigh(): string {
+  const deer = (x: number): string =>
+    `<g transform="translate(${x},0)">${path('M-34,-14 Q-10,-26 14,-20 L30,-44 L40,-52 L58,-44 L56,-38 L42,-36 L30,-6 Q8,2 -26,0Z', INK)}
+      ${line('M-26,-4 L-46,16 M-18,-2 L-30,22 M20,-6 L42,10 M26,-8 L50,-2 M38,-50 L30,-74 M34,-62 L22,-66 M42,-52 L46,-76 M44,-64 L56,-70 M-34,-14 L-42,-18', INK, 4.5)}</g>`;
+  return `${path('M-196,-46 Q-190,-10 -160,-8 H-96 Q-76,-8 -72,-34 L-66,-34 Q-66,4 -100,4 H-164 Q-204,0 -206,-46Z', INK)}${line('M-206,18 H-92 Q-66,18 -62,2 M-172,4 V18 M-112,4 V18', INK, 5)}
+    ${circle(-136, -40, 24, INK)}${circle(-128, -68, 12, INK)}${path('M-140,-74 L-116,-74 L-150,-96Z', INK)}${path('M-190,-24 Q-206,-78 -166,-74 Q-150,-50 -156,-14Z', INK)}
+    ${line('M-112,-44 L-6,-26 L104,-30', INK, 2.5)}${deer(0)}${deer(112)}`;
+}
 
 export function mount(scene: Scene): void {
   const { W, H, tall } = scene;
@@ -58,17 +69,17 @@ export function mount(scene: Scene): void {
     ${rect(-3000, -2000, 8000, 5000, '#0f1f24')}<g class="stars">${stars}</g>
     <g class="moon live tap">${face}${hours}</g>
     <g transform="translate(${moon.x},${moon.y})"><g class="hour-hand">${pointer(170 * k, 13 * k, INK)}</g>
-      <g class="minute-hand live grab">${rect(-34 * k, -262 * k, 68 * k, 262 * k, 'transparent')}${pointer(250 * k, 9 * k, RED)}</g>${circle(0, 0, 17 * k, INK)}${circle(0, 0, 7 * k, LAMP)}</g>
+      <g class="minute-hand live grab">${rect(-34 * k, -262 * k, 68 * k, 262 * k, 'transparent')}${pointer(250 * k, 9 * k, RED)}</g><g class="second-hand">${line(`M0,${46 * k} V${-276 * k}`, LAMP, 4 * k)}</g>${circle(0, 0, 17 * k, INK)}${circle(0, 0, 7 * k, LAMP)}</g>
+    <g class="sleigh" transform="translate(-900,0)">${sleigh()}</g>
     ${street}
     ${path(`M-2000,${base - 12} Q300,${base - 44} 620,${base - 12} T1200,${base - 16} T3400,${base - 22} V${H + 2000} H-2000Z`, '#b9cac8')}${path(`M-2000,${base + 22} Q400,${base - 4} 860,${base + 24} T3400,${base + 16} V${H + 2000} H-2000Z`, '#93a9a7')}
-    <g class="flakes" visibility="hidden">${Array.from({ length: 60 }, () => circle(r(-300, W + 300), -400, r(2, 5), SNOW)).join('')}</g>
     ${tall ? words('11:55', 300, 160, 200, SNOW, 'middle', 'class="time"') : words('11:55', 60, 330, 270, SNOW, 'start', 'class="time"')}`);
   const says = scene.say(captions.midnight, { x: 68, y: 392, w: 380 }, { x: 30, y: 208, w: 540 }, SNOW);
 
   const time = svg.querySelector('.time')!;
   const minuteHand = svg.querySelector<SVGGElement>('.minute-hand')!;
   const awake = svg.querySelector('.pane[data-lit="1"] .glow')!;
-  const flakes = [...svg.querySelectorAll('.flakes circle')];
+  const snow = snowfall(scene, scene.pick(190, 110), 0);
 
   // One paused timeline holds the whole five minutes. The scrollbar and the red hand both move it.
   const night = gsap.timeline({ paused: true, defaults: { ease: 'none', duration: 5 } });
@@ -79,23 +90,9 @@ export function mount(scene: Scene): void {
     .to(awake, { opacity: 0, duration: 0.05 }, 4.6);
   scene.cleanup(() => night.kill());
 
-  const falling = flakes.map((flake, i) =>
-    gsap.fromTo(flake, { y: 0, x: 0 }, { y: H + 700, x: (i % 5) * 16 - 32, duration: 10 + (i % 7) * 1.3, delay: (i * 0.37) % 9, repeat: -1, ease: 'none', paused: true }),
-  );
-  scene.cleanup(() => falling.forEach((fall) => fall.kill()));
   const hourMarks = [...svg.querySelectorAll('.hour')];
   let strokes: gsap.core.Timeline | null = null;
   let minutes = 0;
-  let snowing = false;
-  function letItSnow(): void {
-    const now = minutes >= 5 && scene.active && scene.moving;
-    if (now === snowing) return;
-    snowing = now;
-    svg.querySelector('.flakes')!.setAttribute('visibility', now ? 'visible' : 'hidden');
-    falling.forEach((fall) => (now ? fall.play() : fall.pause()));
-  }
-  scene.onActive(() => letItSnow());
-
   const trigger = scene.scrub((p) => {
     minutes = clamp(p / TWELVE) * 5;
     night.time(minutes);
@@ -105,8 +102,33 @@ export function mount(scene: Scene): void {
     const line = whole === 5 ? captions.midnightStruck : captions.midnight;
     if (says.textContent !== line) says.textContent = line;
     if (whole < 5) stopStriking();
-    letItSnow();
+    snow.level(clamp((minutes - 4.8) / 0.2));
   });
+  // The clock goes: a second hand with a small kick, and a tick for each second.
+  const secondHand = svg.querySelector('.second-hand')!;
+  const sleighNode = svg.querySelector('.sleigh')!;
+  const winking = [...svg.querySelectorAll('.stars circle')].filter((_, i) => i % 4 === 0);
+  let second = -1;
+  const FLIGHT = 9;
+  let since = -1;
+  scene.frame((time) => {
+    const now = Math.floor(time);
+    const part = time - now;
+    if (now !== second) {
+      if (second >= 0 && !strokes) noise.tick(now % 2 === 0);
+      second = now;
+    }
+    if (!scene.moving) return;
+    if (since < 0) since = time - 2;
+    const kick = part < 0.3 ? Math.sin(part * 42) * Math.exp(-part * 14) * 2.4 : 0;
+    secondHand.setAttribute('transform', `rotate(${((now % 60) * 6 + kick).toFixed(2)})`);
+    winking.forEach((dot, i) => dot.setAttribute('opacity', (0.6 + 0.4 * Math.sin(time * (1.4 + (i % 5) * 0.35) + i * 2)).toFixed(2)));
+    const t = ((time - since) % 17) / FLIGHT;
+    const x = -320 + t * (W + 700);
+    const y = moon.y - moon.r * 0.05 - Math.sin(clamp(t) * Math.PI) * 130 + Math.sin(time * 2.6) * 7;
+    sleighNode.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(-12 * Math.cos(clamp(t) * Math.PI)).toFixed(1)}) scale(${scene.pick(0.95, 0.66)})`);
+  });
+
   const goTo = (to: number, immediate: boolean): void => scrollTo(trigger.start + (to / 5) * TWELVE * (trigger.end - trigger.start), immediate);
 
   const angleAt = (x: number, y: number): number => {

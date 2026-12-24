@@ -1,10 +1,10 @@
 import { animate as draw, morphTo } from 'animejs';
 import { animate } from 'motion';
 import { captions, gift as note } from '../content';
-import { INK, RED, RUST, SNOW, clamp, path, poly, rect, star, words } from '../art/draw';
+import { INK, RED, RUST, SNOW, circle, clamp, path, poly, rect, star, words } from '../art/draw';
 import { room, sunbeam } from '../art/room';
 import type { Point, Scene } from '../core/scene';
-import { scrollTo } from '../core/scroll';
+import { chime, noise } from '../core/sound';
 import { state, type Hung } from '../core/state';
 import { Tree } from '../three/tree';
 import { turning } from '../three/turn';
@@ -42,16 +42,25 @@ export function mount(scene: Scene): void {
   };
   scene.onActive((active) => active && dress());
   if (!scene.active) dress();
-  scene.drag(view.canvas, turning(scene, tree, view.wake));
+  scene.drag(view.canvas, turning(scene, tree, view.wake, { idle: (time) => Math.cos(time * 0.45) * 0.12 }));
 
   // The sun comes round as the page scrolls.
   const beam = back.querySelector('.beam')!;
-  scene.scrub((p) => beam.setAttribute('transform', `translate(${(clamp(p) * 240 - 160 + scene.pick(0, -330)).toFixed(1)},0)`));
+  let sun = 0;
+  scene.scrub((p) => {
+    sun = clamp(p) * 240 - 160 + scene.pick(0, -330);
+    beam.setAttribute('transform', `translate(${sun.toFixed(1)},0)`);
+  });
 
   const mid = GW * 0.43 + 23;
   const tagAt = scene.pick({ x: GW + 16, y: 34 }, { x: 150, y: 96 });
   const tag = 'M0,0 L26,-16 H150 A12,12 0 0 1 162,-4 V44 A12,12 0 0 1 150,56 H26 L0,40Z';
-  const front = scene.svg(`<g transform="translate(${box.x},${box.y}) scale(${box.s})">
+  // Dust turning in the sunlight
+  const motes = Array.from({ length: 34 }, () => ({ along: Math.random(), across: Math.random(), r: 1.8 + Math.random() * 2.6, speed: 0.012 + Math.random() * 0.03 }));
+  const dust = scene.svg(motes.map(({ r }) => circle(0, 0, r, '#fff')).join(''));
+  const specks = [...dust.children];
+
+  const front = scene.svg(`<g transform="translate(${box.x},${box.y}) scale(${box.s})"><g class="gift">
     ${rect(14, 18, GW, GH, '#8ea49c', 4, 'opacity=".7"')}
     <g class="papers">${path('M20,10 L52,-46 L98,-12 L140,-58 L182,-14 L226,-52 L270,-10 L304,-40 L318,10Z', SNOW, 'class="tissue" opacity="0"')}</g>
     ${rect(0, 0, GW, GH, RED, 4)}${rect(GW * 0.64, 0, GW * 0.36, GH, '#8f2019', 4)}
@@ -65,7 +74,7 @@ export function mount(scene: Scene): void {
       <g class="tail live grab" fill="none"><path stroke="#000" stroke-opacity="0" stroke-width="84" stroke-linecap="round"/><path stroke="#fff" stroke-width="30"/></g>
       ${rect(mid - 20, -68, 40, 34, '#e1e9e6', 8)}</g>
     <g class="wrap live tap" visibility="hidden"><g transform="translate(${scene.pick(214, 120)},${GH - 66})"><g class="hop">${path(SHEET, RUST, 'class="sheet"')}${path('M74,18 L112,-10 L142,20 L112,46Z', '#8f2019', 'class="crease"')}</g></g><path class="ball" d="${BALL}" fill="none"/></g>
-  </g>`);
+  </g></g>`);
   const find = <T extends SVGElement = SVGGElement>(name: string): T => front.querySelector<T>(name)!;
   const to = find<SVGTextElement>('.to');
   to.textContent = note.tag;
@@ -97,9 +106,27 @@ export function mount(scene: Scene): void {
   drawTail(home);
   let step: 'tied' | 'loose' | 'open' = 'tied';
   let end = home;
+  let pulling = false;
+  // Nobody has opened it yet, and it knows: every few seconds the present hops, and its ribbon waves.
+  const present = find('.gift');
+  scene.frame((time) => {
+    if (!scene.moving) return;
+    specks.forEach((speck, i) => {
+      const mote = motes[i]!;
+      const y = 1 - ((mote.along + time * mote.speed) % 1);
+      const x = 330 + y * 250 + mote.across * 340 + sun + Math.sin(time * 0.7 + i) * 18;
+      speck.setAttribute('transform', `translate(${x.toFixed(1)},${(y * H).toFixed(1)})`);
+      speck.setAttribute('opacity', (0.25 + 0.75 * Math.abs(Math.sin(time * 0.9 + i * 1.9))).toFixed(2));
+    });
+    const beat = time % 3.4;
+    const hop = step === 'tied' && !pulling && beat < 0.8 ? 1 - beat / 0.8 : 0;
+    present.setAttribute('transform', `translate(0,${(-Math.abs(Math.sin(beat * 7.85)) * 26 * hop).toFixed(1)}) rotate(${(Math.sin(beat * 15.7) * 3 * hop).toFixed(2)} ${GW / 2} ${GH})`);
+    if (step === 'tied' && !pulling) drawTail({ x: home.x + Math.sin(time * 1.6) * 10, y: home.y + Math.sin(time * 2.3) * 9 });
+  });
   function untie(): void {
     if (step !== 'tied') return;
     step = 'loose';
+    noise.ribbon();
     const fall = { duration: scene.moving ? 0.55 : 0, ease: 'easeIn' as const };
     tail.classList.remove('live');
     animate(0, 1, {
@@ -117,6 +144,7 @@ export function mount(scene: Scene): void {
   let grip = home;
   scene.drag(tail, {
     start(at) {
+      pulling = true;
       const p = local(at);
       grip = { x: end.x - p.x, y: end.y - p.y };
     },
@@ -128,7 +156,7 @@ export function mount(scene: Scene): void {
       if (Math.hypot(end.x - mid, end.y + 40) > slackLength + 150) untie();
     },
     end() {
-      if (step !== 'tied') return;
+      if (step !== 'tied') return void (pulling = false);
       // Not far enough: it springs back.
       const from = end;
       animate(0, 1, {
@@ -137,6 +165,7 @@ export function mount(scene: Scene): void {
           end = { x: from.x + (home.x - from.x) * t, y: from.y + (home.y - from.y) * t };
           if (step === 'tied') drawTail(end);
         },
+        onComplete: () => void (pulling = false),
       });
     },
   });
@@ -144,6 +173,7 @@ export function mount(scene: Scene): void {
 
   // The lid
   function lidRock(push: number): void {
+    noise.drop();
     if (!scene.moving) return;
     animate(0, 0, { type: 'spring', stiffness: 300, damping: 9, velocity: push * 22, onUpdate: (v) => step !== 'open' && lid.setAttribute('transform', `rotate(${v} ${GW / 2} 14)`) });
   }
@@ -151,6 +181,8 @@ export function mount(scene: Scene): void {
     if (step === 'tied') return lidRock(3); // Still tied. It only rattles.
     if (step === 'open') return;
     step = 'open';
+    noise.paper();
+    chime([523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98], 0.09, 0.9);
     says.textContent = captions.morningOpen;
     const land = scene.pick({ x: GW - 6, y: GH - 54, turn: 352 }, { x: 30, y: GH + 30, turn: 356 });
     const put = (t: number): void => {
@@ -176,6 +208,7 @@ export function mount(scene: Scene): void {
   const sheet = find<SVGPathElement>('.sheet');
   let crumpled = false;
   function crumple(): void {
+    noise.crumple();
     if (crumpled) {
       if (scene.moving) draw(hop, { translateX: '+=26', rotate: '+=70', translateY: [0, -34, 0], duration: 520, ease: 'inOut(2)' });
       return;
@@ -191,11 +224,4 @@ export function mount(scene: Scene): void {
   }
   scene.on(wrap, 'dblclick', crumple);
   scene.control(wrap, 'Crumple the paper', () => step === 'open' && crumple());
-
-  const again = scene.html('button', 'capsule inline');
-  again.type = 'button';
-  again.textContent = scene.pick('Start the evening again', 'Start again');
-  again.style.cssText = tall ? 'left:5%;top:82%' : 'left:4.5%;top:87.500%';
-  scene.on(again, 'click', () => scrollTo(0));
-
 }

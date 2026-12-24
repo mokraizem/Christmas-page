@@ -10,6 +10,7 @@ export interface Hung {
 export type OrnamentKind = 'ball' | 'band' | 'drop' | 'star' | 'bird' | 'drum';
 
 const KEY = 'christmas-tree-1';
+const QUIET = 'christmas-quiet';
 
 function read(): Hung[] | null {
   try {
@@ -20,16 +21,34 @@ function read(): Hung[] | null {
   }
 }
 
+function wasQuiet(): boolean {
+  try {
+    return localStorage.getItem(QUIET) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
 export const state = {
-  sound: false,
+  /** On unless the visitor turned it off last time. Browsers still wait for the first click. */
+  sound: !wasQuiet(),
+  /** True once the browser has let the page make a sound. */
+  heard: false,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   hung: read(),
 
-  set(change: Partial<{ sound: boolean; motion: boolean }>): void {
+  set(change: Partial<{ sound: boolean; heard: boolean; motion: boolean }>): void {
     Object.assign(state, change);
+    if (change.sound !== undefined) {
+      try {
+        localStorage.setItem(QUIET, change.sound ? 'no' : 'yes');
+      } catch {
+        // Not remembered, then.
+      }
+    }
     listeners.forEach((listener) => listener());
   },
   onChange(listener: Listener): () => void {

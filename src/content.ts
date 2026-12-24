@@ -13,7 +13,11 @@ export const captions = {
   midnightStruck: 'Midnight. Double-click the moon and it strikes twelve.',
   morning: 'It snowed all night. This one has your name on it.',
   morningOpen: 'Double-click the paper to crumple it.',
+  name: 'Click a letter to ring it. Double-click for more snow.',
 };
+
+/** The name that closes the page. */
+export const name = 'Nirmeen';
 
 export const sign = ['Merry', 'Christmas'];
 

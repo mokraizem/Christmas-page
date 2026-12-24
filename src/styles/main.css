@@ -212,6 +212,13 @@ svg [tabindex]:focus-visible {
 .bar button:hover {
   background: rgb(127 140 133 / 0.22);
 }
+.bar button.waiting {
+  background: var(--lamp);
+  color: var(--ink);
+}
+.bar button.waiting:hover {
+  background: #ffcf6b;
+}
 .bar button:focus-visible,
 .capsule:focus-visible {
   outline: 3px solid currentcolor;
@@ -248,6 +255,13 @@ svg [tabindex]:focus-visible {
 }
 .capsule:hover {
   background: #2e5542;
+}
+.capsule.lamp {
+  background: var(--lamp);
+  color: var(--ink);
+}
+.capsule.lamp:hover {
+  background: #ffcf6b;
 }
 
 /* The square: a sign standing in the snow, dark until the lights reach it. */
@@ -289,6 +303,11 @@ svg [tabindex]:focus-visible {
   display: block;
   width: 0;
   height: 0;
+}
+
+/* Falling snow lies over a scene and never catches the pointer. */
+.falling {
+  pointer-events: none;
 }
 
 /* Crumbs shrink where they lie. */

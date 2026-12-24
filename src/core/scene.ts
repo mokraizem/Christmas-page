@@ -99,6 +99,21 @@ export class Scene {
     return trigger;
   }
 
+  /** Calls back with 0 to 1 while the section comes up from below. Without motion it is simply there. */
+  arrive(step: (progress: number) => void): void {
+    const tell = (progress: number): void => step(state.motion ? progress : 1);
+    const trigger = ScrollTrigger.create({
+      trigger: this.section,
+      start: 'top 85%',
+      end: 'top top',
+      onUpdate: (self) => tell(self.progress),
+      onRefresh: (self) => tell(self.progress),
+    });
+    this.cleanup(() => trigger.kill());
+    this.cleanup(state.onChange(() => tell(trigger.progress)));
+    tell(trigger.progress);
+  }
+
   svg(markup: string, name = 'art'): SVGSVGElement {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('viewBox', `0 0 ${this.W} ${this.H}`);

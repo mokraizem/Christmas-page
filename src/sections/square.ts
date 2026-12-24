@@ -1,8 +1,11 @@
+import { animate } from 'motion';
 import { PointLight } from 'three';
 import { captions, sign } from '../content';
 import { house, type Pane } from '../art/house';
 import { clamp, path, rect } from '../art/draw';
+import { snowfall } from '../art/snowfall';
 import type { Scene } from '../core/scene';
+import { chime, noise, strike } from '../core/sound';
 import { Tree, type TreeLook } from '../three/tree';
 import { turning } from '../three/turn';
 import { View, UNIT } from '../three/view';
@@ -55,11 +58,17 @@ export function mount(scene: Scene): void {
   title.innerHTML = sign.map((word) => [...word].map((letter) => `<span aria-hidden="true">${letter}</span>`).join('')).join('<i></i> ');
   const letters = [...title.querySelectorAll('span')];
   const flipped = new Set<number>();
+  const hop = (letter: HTMLElement): void => {
+    if (scene.moving) animate(letter, { y: ['-0.16em', '0em'], rotate: [-5, 0] }, { type: 'spring', stiffness: 260, damping: 9 });
+  };
+  const snowing = snowfall(scene, scene.pick(150, 90), 0);
   letters.forEach((letter, i) =>
     scene.on(letter, 'click', () => {
       if (flipped.has(i)) flipped.delete(i);
       else flipped.add(i);
       letter.classList.toggle('lit');
+      noise.click();
+      hop(letter);
     }),
   );
 
@@ -67,6 +76,8 @@ export function mount(scene: Scene): void {
 
   // Scrolling runs the lights up the tree, then the star, then the sign.
   const N = tree.bulbs.length;
+  const LADDER = [261.63, 293.66, 329.63, 392, 440];
+  let rung = 0;
   let reached = 0;
   let star = false;
   let written = 0;
@@ -77,6 +88,7 @@ export function mount(scene: Scene): void {
 
   function lightStar(on: boolean): void {
     star = on;
+    if (on) [523.25, 659.25, 783.99, 1046.5].forEach((note) => strike(note, 0.4));
     tree.star.material.color.set(on ? '#f2b441' : '#070907');
     tree.star.material.emissive.set(on ? '#e09a2c' : '#010202');
     view.wake();
@@ -90,22 +102,40 @@ export function mount(scene: Scene): void {
       const some = Array.from({ length: to - from }, (_, i) => from + i);
       // A jump of the scrollbar still runs up the tree instead of flashing.
       tree.switch(some, count > reached, { delay: (i) => (scene.moving ? Math.min(6, 500 / some.length) * (i - from) : 0), quick: !scene.moving });
+      // Each new handful of lights is one step up the scale.
+      const step = Math.floor(share * 15);
+      if (count > reached && step > rung) chime([LADDER[step % 5]! * 2 ** Math.floor(step / 5)], 0, 0.8);
+      rung = step;
       reached = count;
     }
     tree.warm(share > 0 ? 1 : 0, share);
     const glow = share * 0.7 + clamp((p - SIGN[0]) / 0.18) * 0.3;
     town.setAttribute('opacity', String(clamp(glow * 1.1 - 0.15)));
     snow.setAttribute('opacity', String(glow));
+    snowing.level(Math.round(clamp(glow * 1.3 - 0.1) * 50) / 50);
     if (p >= STAR !== star) lightStar(p >= STAR);
     const lit = Math.round(clamp((p - SIGN[0]) / (SIGN[1] - SIGN[0])) * letters.length);
     if (lit !== written) {
-      letters.forEach((letter, i) => letter.classList.toggle('lit', i < lit !== flipped.has(i)));
+      letters.forEach((letter, i) => {
+        letter.classList.toggle('lit', i < lit !== flipped.has(i));
+        if (i >= written && i < lit) hop(letter);
+      });
+      if (lit > written) chime([659.25 * 2 ** ([0, 2, 4, 7, 9, 12][lit % 6]! / 12)], 0, 0.8);
       written = lit;
     }
     const text = lit === letters.length ? captions.squareLit : captions.squareDark;
     if (line.textContent !== text) line.textContent = text;
     if (lit !== letters.length) line.style.opacity = String(1 - clamp((p - 0.12) / 0.12));
     else line.style.opacity = '1';
+  });
+
+  // Lit, it never stands quite still: the lights twinkle and the star breathes.
+  scene.frame((time, delta) => {
+    if (!scene.moving || reached === 0) return;
+    tree.twinkle(delta);
+    // The star keeps its face to the square while the tree turns under it.
+    tree.star.rotation.y = Math.sin(time * 0.8) * 0.45 - tree.rotation.y;
+    if (star) tree.star.scale.setScalar(1 + Math.sin(time * 2.4) * 0.09);
   });
 
   // In the dark, the pointer carries a lantern.
@@ -137,12 +167,14 @@ export function mount(scene: Scene): void {
       const on = mine.filter((i) => i < reached);
       tree.switch(on, true, { hue, delay: (i) => (scene.moving ? far[i]! * 110 : 0), quick: !scene.moving });
     });
+    chime([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.06, 0.6);
     tree.warmHue(warm, scene.moving ? 0.9 : 0);
   }
   /** A double click sends the lights round once more. */
   function chase(): void {
     if (!scene.moving || reached === 0) return;
     const on = Array.from({ length: reached }, (_, i) => i);
+    chime([1318.51, 1046.5, 783.99, 659.25, 523.25, 659.25, 783.99, 1046.5, 1318.51], 0.09, 0.6);
     tree.switch(on, false, { delay: (i) => (reached - i) * 1.5 });
     window.setTimeout(() => {
       if (scene.signal.aborted) return;
@@ -154,6 +186,7 @@ export function mount(scene: Scene): void {
   scene.drag(
     view.canvas,
     turning(scene, tree, view.wake, {
+      idle: () => (reached ? 0.14 : 0),
       click(at) {
         // Wait to see whether a second click follows.
         window.clearTimeout(single);

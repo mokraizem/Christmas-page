@@ -1,7 +1,7 @@
 # Christmas page: plan
 
 Last updated: 24 December 2026
-Status: **all eight sections are built and tested in Docker. Open: Mohammed's review, and the real names and messages.**
+Status: **all nine sections are built and tested in Docker, with movement and sound throughout. Open: Mohammed's review, and the real names and messages.**
 
 ## 1. Project rules
 
@@ -22,7 +22,7 @@ Approved by Mohammed on 24 December 2026, with one addition: a fully dark sectio
 Assumed, easy to change:
 
 - English, for family and friends.
-- Sound is off until the visitor turns it on. Only the bells and the midnight strokes make sound.
+- Sound is on by default (asked for by Mohammed). Browsers keep a page silent until the first click or key press, so the page shows a yellow "Play the music" button and starts at the first click anywhere. Turning it off is remembered.
 
 Still needed from Mohammed, in `src/content.ts`:
 
@@ -95,6 +95,25 @@ The Three.js WebGPU build measures 230 KB, and a maintainer says swapping render
 | 6 | 10:00 pm | Eight bells | **Hover** nudges, harder when faster. **Click** or keys 1 to 8 ring. **Double click** the beam replays | Motion, Web Audio |
 | 7 | 11:55 pm | The house going to sleep | **Drag** the red hand, the same as scrolling. **Hover** a window to light it. **Double click** the moon at midnight to strike twelve | GSAP timeline, driven through Lenis |
 | 8 | 7:00 am | The same tree in daylight, with one gift | **Drag** the ribbon. **Click** the lid. **Double click** the paper. **Drag** the tree to turn it | Three.js, Motion, Anime.js |
+| 9 | 7:30 am | "Nirmeen", cut from paper and let down on a string, letter by letter | **Move** over a letter to swing it. **Click** a letter to ring it. **Double click** for more snow | Motion, Canvas 2D |
+
+### What moves by itself
+
+Added after the first review: the sections stood still until they were touched.
+
+| # | Movement | Music (made in the browser, no sound files) |
+|---|---|---|
+| 1 | The mitten writes the title, then wipes the glass. Snow, and a truck bringing a tree home. Scrolling walks up to the glass | We Wish You a Merry Christmas |
+| 2 | Snow, twinkling lights, the tree turns, letters jump as they light | O Christmas Tree |
+| 3 | The box slides in, toys bob, the tree sways and twinkles | Deck the Halls |
+| 4 | The tray slides in and steams, the pin rolls the dough, the cutter rocks | Jingle Bells |
+| 5 | Cards are pulled in along the string and swing in the draught | We Wish You a Merry Christmas |
+| 6 | The bells are let down and play the opening once by themselves | None: the visitor plays |
+| 7 | Second hand, twinkling stars, a sleigh across the moon, snow from midnight | Silent Night, and the clock ticks |
+| 8 | Dust in the sunlight, the present hops, the tree sways | Joy to the World |
+| 9 | Letters come down one by one and swing, snow | Silent Night |
+
+All carols are traditional or from the 19th century, out of copyright. The things on the page also have their own small sounds.
 
 Replaying the bells is a double click on the beam, not on a bell, because "Jingle Bells" needs the same bell three times in a row.
 
@@ -162,7 +181,7 @@ Red on spruce green has a contrast of only 1.87:1, so red text never sits on gre
 ## 7. Performance
 
 - One loop: GSAP's ticker drives Lenis and the Three.js render. Lenis `autoRaf` stays off, or it would advance twice per frame.
-- One WebGL context for sections 2, 3 and 8. Its picture is copied to a plain canvas in each section. It draws only when something changes and stops off screen.
+- One WebGL context for sections 2, 3 and 8. Its picture is copied to a plain canvas in each section. It draws only when something changes and stops off screen. The trees now twinkle and turn, so they are drawn every frame while on screen.
 - Each tree is one mesh and its bulbs are one instanced mesh. Pixel ratio is capped at 2.
 - Page animations use `transform` and `opacity`. No animated blur, shadow or size.
 - Each section starts when it comes near and is cleaned up when it leaves.
@@ -170,7 +189,7 @@ Red on spruce green has a contrast of only 1.87:1, so red text never sits on gre
 - Fonts are served from the site itself, only the weights in use.
 - Reduced motion is respected throughout. Lenis does it by default; the others are set up by us.
 
-Measured on the finished build: 78 KB of JavaScript (gzipped) for the first section, under the 100 KB target. The 3D code is 152 KB with Anime.js included and is fetched in the background. Wheel-scrolling the whole page for 15.5 s used 3 s of script time, on a test machine without a graphics card. Frames per second still need a look on a real PC. Lenis is limited to 60 fps in Safari.
+Measured on the finished build: 81 KB of JavaScript (gzipped) for the first section, under the 100 KB target. The 3D code is 152 KB with Anime.js included and is fetched in the background. Wheel-scrolling the whole page for 21 s used 7.5 s of script time, on a test machine without a graphics card. Frames per second still need a look on a real PC. Lenis is limited to 60 fps in Safari.
 
 ## 8. Docker
 
@@ -208,12 +227,12 @@ Christmas/
     index.html
     main.ts      list of sections, toolbar, clock
     content.ts   every word on the page
-    core/        scroll, scene, saved state, sound
+    core/        scroll, scene, saved state, sound, carols
     styles/      main.css
     fonts/       both typefaces and their licences
     art/         drawing helpers, houses, ornaments, card pictures
     three/       shared renderer, tree, 3D ornaments
-    sections/    window, square, tree, baking, cards, bells, midnight, morning
+    sections/    window, square, tree, baking, cards, bells, midnight, morning, name
     public/      icon
 ```
 
@@ -227,6 +246,7 @@ Christmas/
 - [x] 5. Keyboard, touch, reduced motion, phone and wide screens
 - [x] 6. Production image built and tested
 - [ ] 7. Mohammed reviews it on the PC
+- [x] Movement and sound in every section, and "Nirmeen" at the end
 - [ ] 8. Real names and messages in `src/content.ts`
 
 ## 11. Decisions
@@ -237,6 +257,7 @@ Christmas/
 | 24 Dec 2026 | Stack: Vite + TypeScript, no framework | Mohammed |
 | 24 Dec 2026 | `dev.bat` holds all Docker commands | Mohammed |
 | 24 Dec 2026 | Design approved, plus a dark section with a tree that lights on scroll and "Merry Christmas" | Mohammed |
+| 24 Dec 2026 | More movement, sound, and the name "Nirmeen" at the end of the page | Mohammed |
 
 ## 12. Sources
 

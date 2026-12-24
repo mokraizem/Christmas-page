@@ -4,6 +4,7 @@ import { RED, line, rect, words } from '../art/draw';
 import { picture } from '../art/greeting';
 import type { Point, Scene } from '../core/scene';
 import { holdScroll } from '../core/scroll';
+import { chime, noise } from '../core/sound';
 
 const SIZE: Record<CardArt, [w: number, h: number]> = { tree: [238, 350], robin: [312, 262], noel: [238, 372], night: [320, 264], candle: [176, 300] };
 
@@ -56,8 +57,12 @@ export function mount(scene: Scene): void {
     const x = motionValue(start);
     const angle = motionValue([-3, 2.5, -2, 5, -3][i]!);
     const rest = angle.get();
-    const slide = (at: number): void => node.setAttribute('transform', `translate(${at},${heightAt(cord, at)}) scale(${size})`);
-    const tilt = (degrees: number): void => inner.setAttribute('transform', `rotate(${degrees})`);
+    // Pulled in along the string from the right, first card first.
+    let behind = 0;
+    const slide = (at: number): void => node.setAttribute('transform', `translate(${(at + behind).toFixed(1)},${heightAt(cord, at + behind).toFixed(1)}) scale(${size})`);
+    // There is always a little draught in the hall.
+    let breeze = 0;
+    const tilt = (degrees: number): void => inner.setAttribute('transform', `rotate(${(degrees + breeze).toFixed(2)})`);
     slide(start);
     tilt(rest);
     scene.cleanup(x.on('change', slide));
@@ -68,6 +73,19 @@ export function mount(scene: Scene): void {
       if (scene.moving) animate(angle, rest, { type: 'spring', stiffness: 46, damping: 2.4, mass: 1, velocity: push });
       else angle.set(rest);
     };
+    let whisked = false;
+    scene.arrive((p) => {
+      behind = (W + 200) * (1 - Math.min(1, p / (0.6 + i * 0.1))) ** 2;
+      slide(x.get());
+      if (p < 0.55 + i * 0.08 || whisked) return;
+      whisked = true;
+      noise.paper();
+      swing(150);
+    });
+    scene.frame((time) => {
+      breeze = scene.moving ? Math.sin(time * 1.5 + i * 1.7) * 1.9 + Math.sin(time * 0.6 + i) * 1.2 : 0;
+      tilt(angle.get());
+    });
     let speed = 0;
     scene.on(node, 'pointermove', (event) => (speed = event.movementX));
     scene.cleanup(hover(node, (_, event) => swing(-Math.max(-160, Math.min(160, (event.movementX || speed || 6) * 14)))));
@@ -88,7 +106,10 @@ export function mount(scene: Scene): void {
         when = performance.now();
       },
       move(at) {
-        if (row.lastElementChild !== node) row.append(node);
+        if (row.lastElementChild !== node) {
+          row.append(node);
+          noise.paper();
+        }
         x.set(Math.min(W - half + 20, Math.max(half - 20, from + at.x - grip)));
         const now = performance.now();
         if (now > when) velocity = velocity * 0.6 + ((at.x - before) / ((now - when) / 1000)) * 0.4;
@@ -121,6 +142,8 @@ function read(scene: Scene, { art, title, message, from }: Greeting, card: SVGGE
   dialog.querySelector('footer span')!.textContent = from;
   document.body.append(dialog);
   holdScroll(true);
+  noise.paper();
+  chime([783.99, 1046.5, 1318.51], 0.1, 0.7);
   dialog.showModal();
 
   const leaf = dialog.querySelector<HTMLElement>('.leaf')!;
@@ -134,6 +157,7 @@ function read(scene: Scene, { art, title, message, from }: Greeting, card: SVGGE
   const close = async (): Promise<void> => {
     if (closing) return;
     closing = true;
+    noise.paper();
     if (scene.moving) await animate(leaf, { [axis]: shut }, { duration: 0.32, ease: 'easeIn' });
     dialog.close();
     dialog.remove();

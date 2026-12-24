@@ -231,6 +231,35 @@ export class Tree extends Group {
     this.wake();
   }
 
+  private readonly winks: { i: number; age: number; life: number }[] = [];
+  private readonly shade = new Color();
+  /** Now and then a lit bulb dims and comes back. Call it every frame. */
+  twinkle(delta: number, share = 0.16): void {
+    const on = this.halo.geometry.getAttribute('on') as Float32BufferAttribute;
+    const most = Math.round(this.bulbs.length * share);
+    if (this.winks.length < most) {
+      const i = Math.floor(Math.random() * this.bulbs.length);
+      if (this.bulbs[i]!.lit && on.getX(i) === 1) this.winks.push({ i, age: 0, life: 0.7 + Math.random() * 1.1 });
+    }
+    if (!this.winks.length) return;
+    for (let k = this.winks.length - 1; k >= 0; k--) {
+      const wink = this.winks[k]!;
+      const bulb = this.bulbs[wink.i]!;
+      wink.age += delta;
+      const done = wink.age >= wink.life;
+      const light = done ? 1 : 1 - 0.8 * Math.sin((wink.age / wink.life) * Math.PI);
+      // Somebody switched it off meanwhile: leave it to them.
+      if (bulb.lit) {
+        this.lights.setColorAt(wink.i, this.shade.copy(this.out).lerp(bulb.hue, light));
+        on.setX(wink.i, light);
+      }
+      if (done || !bulb.lit) this.winks.splice(k, 1);
+    }
+    this.lights.instanceColor!.needsUpdate = true;
+    on.needsUpdate = true;
+    this.wake();
+  }
+
   hang(item: Hung): Group {
     const piece = ornament3d(item.kind, item.colour);
     const size = this.look.height * 0.026 * item.size;

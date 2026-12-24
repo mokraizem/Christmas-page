@@ -2,6 +2,7 @@ import { animate, createTimeline, svg as animeSvg } from 'animejs';
 import { captions } from '../content';
 import { gsap } from '../core/scroll';
 import type { Point, Scene } from '../core/scene';
+import { noise, wakeSound } from '../core/sound';
 import { state } from '../core/state';
 import { house } from '../art/house';
 import { INK, LAMP, RED, SNOW, SPRUCE, circle, clamp, dice, line, mitten, path, poly, rect } from '../art/draw';
@@ -17,6 +18,16 @@ function streetLamp(x: number, base: number, index: number): string {
   o += line(`M${x - 20 * s},${top - 46 * s} L${x - 13 * s},${top} H${x + 13 * s} L${x + 20 * s},${top - 46 * s} M${x},${top - 46 * s} V${top}`, INK, 4 * s);
   o += poly([[x - 27 * s, top - 46 * s], [x, top - 68 * s], [x + 27 * s, top - 46 * s]], INK);
   return o + path(`M${x - 27 * s},${top - 47 * s} Q${x},${top - 86 * s} ${x + 27 * s},${top - 47 * s} Z`, SNOW);
+}
+
+/** Somebody is bringing their tree home. It drives to the right, with its wheels on y = 0. */
+function truck(): string {
+  let s = path('M-150,-62 L-96,-84 L30,-92 L-40,-74 L40,-70 L-60,-58Z', '#23463a') + path('M-120,-62 L-40,-78 L30,-66 L-50,-56Z', '#2f5a45');
+  s += rect(-120, -56, 130, 40, RED, 4) + rect(-120, -30, 130, 14, '#8f2019', 4);
+  s += path('M4,-16 V-78 Q4,-86 12,-86 H46 L66,-52 H88 Q96,-52 96,-44 V-16Z', RED) + path('M18,-76 H42 L56,-50 H18Z', '#f6dfa6') + rect(4, -30, 92, 14, '#8f2019');
+  s += rect(88, -46, 10, 12, LAMP, 3) + poly([[98, -44], [230, -66], [230, -8], [98, -36]], LAMP, 'opacity=".22"');
+  for (const x of [-84, 62]) s += circle(x, -14, 17, INK) + circle(x, -14, 7, '#cbd8d4');
+  return s;
 }
 
 /** The street at dusk, in 1440 x 900 units but drawn from -500 to 1940. */
@@ -48,6 +59,7 @@ function street(): string {
   });
   s += path('M-2000,752 Q-900,730 -300,752 T576,752 T1440,744 T2600,748 V2400 H-2000Z', SNOW);
   s += path('M-2000,812 Q-800,778 0,806 T893,812 T1700,800 T2600,806 V2400 H-2000Z', '#cbd8d4');
+  s += `<g class="truck" transform="translate(-900,794)">${truck()}</g>`;
   LAMPS.forEach((x, i) => (s += streetLamp(x, 800, i)));
   const X = 560;
   s += circle(X, 790, 38, SNOW) + circle(X + 6, 790, 38, '#cbd8d4', 'opacity=".6"') + circle(X - 4, 788, 35, SNOW) + circle(X, 734, 26, SNOW);
@@ -84,7 +96,7 @@ export async function mount(scene: Scene): Promise<void> {
   const look = scene.pick({ s: 1, x: 0, y: 0 }, { s: 0.8, x: -250, y: 236 });
   const view = scene.svg(
     `<defs><clipPath id="glass">${rect(edge, edge, W - 2 * edge, sill - edge + 6, '#000')}</clipPath></defs>
-     <g clip-path="url(#glass)">${`<g transform="translate(${look.x},${look.y}) scale(${look.s})">${street()}</g>`}</g>`,
+     <g clip-path="url(#glass)">${`<g transform="translate(${look.x},${look.y}) scale(${look.s})"><g class="street">${street()}</g></g>`}</g>`,
   );
 
   // Snow falls between the street and the glass; the frost is on the glass.
@@ -131,7 +143,7 @@ export async function mount(scene: Scene): Promise<void> {
   await document.fonts.load('600 100px "Grenze Gotisch"');
   if (scene.signal.aborted) return;
   {
-    pristine.fillStyle = 'rgb(211 223 221 / .95)';
+    pristine.fillStyle = 'rgb(211 223 221 / .84)';
     pristine.fillRect(0, 0, W, H);
     pristine.strokeStyle = 'rgb(246 250 249 / .95)';
     const r = dice(7);
@@ -147,6 +159,8 @@ export async function mount(scene: Scene): Promise<void> {
     }
     fern(pristine, edge, edge, 0.7, 220 * size, r);
     fern(pristine, W - edge, edge, 2.4, 220 * size, r);
+    // Without the title yet: on arrival the mitten writes it.
+    if (scene.moving) drawWhole();
     // The title was written in the frost with a finger.
     pristine.globalCompositeOperation = 'destination-out';
     pristine.textAlign = 'center';
@@ -156,10 +170,15 @@ export async function mount(scene: Scene): Promise<void> {
       pristine.fillText(text, x, y);
     }
   }
-  ink.save();
-  ink.setTransform(1, 0, 0, 1, 0, 0);
-  ink.drawImage(whole, 0, 0);
-  ink.restore();
+  if (!scene.moving) drawWhole();
+  function drawWhole(from = 0, top = 0, w = whole.width, h = whole.height): void {
+    if (w <= 0) return;
+    ink.save();
+    ink.setTransform(1, 0, 0, 1, 0, 0);
+    ink.clearRect(from, top, w, h);
+    ink.drawImage(whole, from, top, w, h, from, top, w, h);
+    ink.restore();
+  }
 
   const reach = scene.pick(86, 74);
   function wipe(from: Point, to: Point): void {
@@ -201,7 +220,20 @@ export async function mount(scene: Scene): Promise<void> {
   );
   const total = route.getTotalLength();
   let done = 0;
-  const show = { t: 0 };
+  const show = { title: 0, t: 0 };
+  const rows = tall ? [{ y: 100, h: 200 }, { y: 300, h: 200 }] : [{ y: edge, h: bar - edge - 4 }];
+  const written = rows.map(() => 0);
+  /** Uncovers the title from left to right, one line after the other. */
+  const writeTo = (t: number): void => {
+    rows.forEach((line, i) => {
+      const share = clamp(t * rows.length - i);
+      const to = Math.round(share * frost.width);
+      if (to === written[i]) return;
+      drawWhole(written[i], Math.round((line.y - pane.y) * density), to - written[i]!, Math.round(line.h * density));
+      written[i] = to;
+      if (share < 1) glovePut({ x: pane.x + share * pane.w + 20, y: line.y + line.h * (0.62 + 0.22 * Math.sin(share * 40)) });
+    });
+  };
   const wipeTo = (t: number): void => {
     const from = route.getPointAtLength(done * total);
     const to = route.getPointAtLength(t * total);
@@ -209,10 +241,18 @@ export async function mount(scene: Scene): Promise<void> {
     done = t;
     glovePut({ x: to.x + 24, y: to.y + 6 });
   };
-  let intro: gsap.core.Tween | null = null;
+  let intro: gsap.core.Timeline | null = null;
+  const skipIntro = (): void => {
+    if (!intro?.isActive()) return;
+    intro.kill();
+    writeTo(1);
+  };
   if (scene.moving) {
-    glovePut(route.getPointAtLength(0));
-    intro = gsap.to(show, { t: 1, duration: 2.2, delay: 0.7, ease: 'sine.inOut', onUpdate: () => wipeTo(show.t), onComplete: () => glovePut(rest) });
+    glovePut({ x: edge, y: rows[0]!.y + rows[0]!.h / 2 });
+    intro = gsap
+      .timeline({ delay: 0.4, onComplete: () => glovePut(rest) })
+      .to(show, { title: 1, duration: 2, ease: 'sine.inOut', onUpdate: () => writeTo(show.title) })
+      .to(show, { t: 1, duration: 2.2, ease: 'sine.inOut', onUpdate: () => wipeTo(show.t) }, '+=0.15');
     scene.cleanup(() => intro?.kill());
   } else {
     for (let t = 0.01; t <= 1; t += 0.01) wipeTo(t);
@@ -224,9 +264,17 @@ export async function mount(scene: Scene): Promise<void> {
   const lit = [true, true, false];
   const paintLamp = (i: number): void => void lamps[i]!.setAttribute('opacity', lit[i] ? '1' : '0');
   lamps.forEach((_, i) => paintLamp(i));
-  const lampAt = (i: number): Point => ({ x: LAMPS[i]! * look.s + look.x, y: 620 * look.s + look.y });
+  // Scrolling on walks up to the glass: the street comes closer.
+  let zoom = 1;
+  const streetNode = view.querySelector('.street')!;
+  scene.scrub((p) => {
+    zoom = scene.moving ? 1 + p * 0.3 : 1;
+    streetNode.setAttribute('transform', `translate(720,760) scale(${zoom.toFixed(4)}) translate(-720,-760)`);
+  });
+  const lampAt = (i: number): Point => ({ x: (720 + (LAMPS[i]! - 720) * zoom) * look.s + look.x, y: (760 - 140 * zoom) * look.s + look.y });
   function flipLamp(i: number): void {
     lit[i] = !lit[i];
+    noise.click();
     if (lit[i] && scene.moving) {
       // An old bulb catches on the second try.
       createTimeline().add(lamps[i]!, { opacity: [{ to: 0.7, duration: 60 }, { to: 0.1, duration: 90 }, { to: 1, duration: 180 }], ease: 'linear' });
@@ -243,9 +291,10 @@ export async function mount(scene: Scene): Promise<void> {
       held = 0;
     },
     move(at) {
-      intro?.kill();
+      skipIntro();
       if (held > 0.45) return void (last = at);
       wipe(last ?? at, at);
+      noise.wipe();
       last = at;
       holding = false;
       glovePut(at);
@@ -253,10 +302,13 @@ export async function mount(scene: Scene): Promise<void> {
     end(at, moved) {
       holding = false;
       if (moved || held > 0.45) return;
-      intro?.kill();
+      skipIntro();
       const i = LAMPS.findIndex((_, k) => Math.hypot(at.x - lampAt(k).x, at.y - lampAt(k).y) < 60);
       if (i >= 0) flipLamp(i);
-      else wipe(at, { x: at.x + 0.1, y: at.y });
+      else {
+        wipe(at, { x: at.x + 0.1, y: at.y });
+        noise.wipe();
+      }
     },
   });
   scene.on(frost, 'pointermove', (event) => {
@@ -275,6 +327,7 @@ export async function mount(scene: Scene): Promise<void> {
   let cleared = false;
   function knock(): void {
     cleared = !cleared;
+    if (cleared) noise.snow();
     const shape = cleared ? sillSnow(0.12) : sillSnow(1);
     if (!scene.moving) return void drift.setAttribute('d', shape);
     bare.setAttribute('d', shape);
@@ -292,7 +345,7 @@ export async function mount(scene: Scene): Promise<void> {
   scene.on(front.querySelector('.sill')!, 'dblclick', knock);
 
   // Falling snow and slow breath, one loop
-  const flakes = Array.from({ length: scene.pick(110, 70) }, () => ({ x: Math.random() * W, y: Math.random() * sill, r: 1.6 + Math.random() * 2.6 }));
+  const flakes = Array.from({ length: scene.pick(170, 100) }, () => ({ x: Math.random() * W, y: Math.random() * sill, r: 2 + Math.random() * 4.2 }));
   const sky = snow.getContext('2d')!;
   sky.setTransform(density, 0, 0, density, -pane.x * density, -pane.y * density);
   function drawSnow(): void {
@@ -306,6 +359,8 @@ export async function mount(scene: Scene): Promise<void> {
     sky.fill();
   }
   drawSnow();
+  const truckNode = view.querySelector('.truck')!;
+  const since = gsap.ticker.time - 1.5;
   scene.frame((time, delta) => {
     if (holding && last) {
       held += delta;
@@ -313,19 +368,37 @@ export async function mount(scene: Scene): Promise<void> {
     }
     if (!state.motion) return;
     for (const f of flakes) {
-      f.y += (18 + f.r * 16) * delta;
-      f.x += Math.sin(time * 0.6 + f.r * 9) * 10 * delta;
+      f.y += (24 + f.r * 20) * delta;
+      f.x += (Math.sin(time * 0.6 + f.r * 9) * 24 + 8) * delta;
+      if (f.x > W) f.x = edge;
       if (f.y > sill) f.y = edge - 6;
     }
     drawSnow();
+    // The truck comes past every quarter of a minute.
+    const along = ((time - since) % 15) / 9;
+    truckNode.setAttribute('transform', `translate(${(-420 + along * 2300).toFixed(1)},${(794 + Math.sin(time * 17) * 1.1).toFixed(1)})`);
   });
+
+  // The music needs a click before it may start, so the click is asked for here.
+  if (!tall) {
+    const play = scene.html('button', 'capsule lamp inline');
+    play.type = 'button';
+    play.dataset.sound = '';
+    play.textContent = 'Play the music';
+    play.style.cssText = 'right:5%;top:91.7%';
+    scene.on(play, 'click', wakeSound);
+    const showPlay = (): void => void (play.hidden = state.heard || !state.sound);
+    scene.cleanup(state.onChange(showPlay));
+    showPlay();
+  }
 
   LAMPS.forEach((_, i) => {
     const at = lampAt(i);
     if (at.x > 0 && at.x < W) scene.key(`Street lamp ${i + 1}`, { x: at.x - 40, y: at.y - 60, w: 80, h: 120 }, () => flipLamp(i));
   });
   scene.key('Wipe all the frost off the lower window', { x: edge, y: bar + 40, w: W - 2 * edge, h: sill - bar - 50 }, () => {
-    intro?.kill();
+    skipIntro();
+    noise.wipe();
     ink.clearRect(edge, bar, W, sill - bar);
   });
   scene.key('Knock the snow off the sill', { x: edge, y: sill - 40, w: W - 2 * edge, h: 60 }, knock);
