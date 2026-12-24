@@ -1,0 +1,20 @@
+name: christmas
+
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    init: true
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./src:/app/src
+
+  prod:
+    profiles: ["prod"]
+    build:
+      context: .
+      target: prod
+    ports:
+      - "127.0.0.1:8080:80"

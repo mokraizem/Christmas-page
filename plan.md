@@ -1,7 +1,7 @@
 # Christmas page: plan
 
 Last updated: 24 December 2026
-Status: **waiting for Mohammed to agree the stack and the concept. No site code exists yet.**
+Status: **stack agreed. Docker setup is ready. The concept and the open questions in section 2 still need Mohammed's answer before any section is built.**
 
 ## 1. Project rules
 
@@ -38,7 +38,7 @@ Still needed from Mohammed:
 | The five libraries | All have a plain JavaScript API | Motion is strongest here; the others need cleanup code in every component | Same as A, inside page scripts |
 | Drawback | We write our own small section structure | Two systems updating the page | Structure this page does not need |
 
-**Recommendation: A.** The page is mostly scenes and gestures, not forms or data.
+**Agreed: A.** The page is mostly scenes and gestures, not forms or data.
 
 ### Versions (npm, 24 December 2026)
 
@@ -171,9 +171,27 @@ Targets, to be measured on the finished build: under 100 KB of JavaScript before
 ## 8. Docker
 
 - One Dockerfile with three stages: `dev` (Node 26, Vite), `build`, and `prod` (nginx serving the built files).
-- Development runs with `docker compose up --watch`. Compose copies changed files into the container, which avoids the file-watching problems of shared folders on Windows. A change to `package.json` rebuilds the image.
+- In development the container reads `src/` directly from the project folder, and Vite checks it for changes every 300 ms because Windows does not send change events into containers. Edits reach the page after both `up` and `start`.
+- Changes outside `src/`, such as `package.json`, need `.\dev restart`.
 - `node_modules` stays in the container. The lockfile is kept in the project folder so installs are repeatable.
 - Needed on the PC: Docker Desktop, running.
+
+Commands, run in PowerShell from the project folder:
+
+| Command | What it does |
+|---|---|
+| `.\dev up` | Runs the app and stays attached. http://localhost:5173 |
+| `.\dev start` | Runs the app in the background |
+| `.\dev stop` | Stops the containers without deleting them |
+| `.\dev restart` | Rebuilds and restarts in the background |
+| `.\dev down` | Stops and deletes the containers, keeps volumes |
+| `.\dev logs` | Follows the output |
+| `.\dev status` | Lists the containers |
+| `.\dev test` | Checks types and makes a production build |
+| `.\dev prod` | Runs the production version. http://localhost:8080 |
+| `.\dev shell` | Opens a terminal in the running container |
+
+The app has no database or volumes, so `down` loses nothing.
 
 ## 9. Planned folder structure
 
@@ -184,11 +202,17 @@ Christmas/
   compose.yaml
   .dockerignore
   .gitignore
+  .gitattributes
+  dev.bat
+  nginx.conf
   package.json
-  index.html
-  public/fonts/
+  package-lock.json
+  tsconfig.json
+  vite.config.ts
   src/
+    index.html
     main.ts
+    fonts/
     core/        loop, scroll, saved state, reduced motion
     styles/      tokens, base
     sections/    window, tree, baking, cards, bells, midnight, morning
@@ -198,8 +222,8 @@ Christmas/
 ## 10. Steps
 
 - [x] 0. Research and this plan
-- [ ] 1. Mohammed agrees the stack, the concept and the open questions
-- [ ] 2. Docker setup and an empty page that runs
+- [ ] 1. Mohammed agrees the concept and the open questions (stack agreed)
+- [x] 2. Docker setup and an empty page that runs
 - [ ] 3. Design tokens, type, toolbar, scroll and clock
 - [ ] 4. Section 1, the window. Mohammed reviews the look before the rest is built
 - [ ] 5. Section 2, the tree
@@ -219,7 +243,8 @@ Sections 1, 2 and 7 come first because together they already make a complete, sm
 | Date | Decision | By |
 |---|---|---|
 | 24 Dec 2026 | Project rules in section 1 | Mohammed |
-| Open | Stack: A, B or C | |
+| 24 Dec 2026 | Stack: Vite + TypeScript, no framework | Mohammed |
+| 24 Dec 2026 | `dev.bat` holds all Docker commands | Mohammed |
 | Open | Concept and section list | |
 
 ## 12. Sources
@@ -228,5 +253,4 @@ Sections 1, 2 and 7 come first because together they already make a complete, sm
 - Version 27 changes: [Cult of Mac](https://www.cultofmac.com/news/liquid-glass-changes-ios-27-macos-27), [Liquid Glass Design](https://liquidglassdesign.com/blog/ios-27-liquid-glass-changes)
 - Libraries: [Anime.js](https://animejs.com/), [Motion](https://motion.dev/) and its [performance guide](https://motion.dev/docs/performance), [GSAP ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger), [GSAP licence](https://gsap.com/community/standard-license/), [Lenis](https://github.com/darkroomengineering/lenis), [Three.js](https://threejs.org/), [renderer discussion](https://discourse.threejs.org/t/understanding-about-webgpurenderer/86635)
 - AI slop: [Supercharge Design](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design), [925 Studios](https://www.925studios.co/blog/ai-slop-web-design-guide)
-- Docker: [Compose Watch](https://docs.docker.com/compose/file-watch/)
 - Sizes were measured on 24 December 2026 by bundling each library with esbuild and gzip.
