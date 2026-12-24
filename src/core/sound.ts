@@ -94,7 +94,7 @@ export function toggleSound(): void {
 let wanted = '';
 let playing = '';
 let timer = 0;
-const OUTDOORS: Record<string, number> = { window: 0.05, square: 0.09, midnight: 0.08, name: 0.04 };
+const OUTDOORS: Record<string, number> = { window: 0.05, square: 0.09, midnight: 0.08 };
 
 /** Tells the music which section is on screen. */
 export function musicFor(section: string): void {

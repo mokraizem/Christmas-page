@@ -1,7 +1,7 @@
 # Christmas page: plan
 
 Last updated: 24 December 2026
-Status: **all nine sections are built and tested in Docker, with movement and sound throughout. Open: Mohammed's review, and the real names and messages.**
+Status: **all eight sections are built and tested in Docker, with movement and sound throughout. Open: Mohammed's review, and the real names and messages.**
 
 ## 1. Project rules
 
@@ -26,7 +26,7 @@ Assumed, easy to change:
 
 Still needed from Mohammed, in `src/content.ts`:
 
-- Names and messages for the five cards, the name on the gift tag and the note inside. They are in [brackets] now.
+- Names and messages for the five cards. They are in [brackets] now.
 
 ## 3. Stack
 
@@ -94,8 +94,7 @@ The Three.js WebGPU build measures 230 KB, and a maintainer says swapping render
 | 5 | 8:30 pm | Cards hung on a string | **Hover** swings a card. **Drag** slides it. **Double click** opens it | Motion |
 | 6 | 10:00 pm | Eight bells | **Hover** nudges, harder when faster. **Click** or keys 1 to 8 ring. **Double click** the beam replays | Motion, Web Audio |
 | 7 | 11:55 pm | The house going to sleep | **Drag** the red hand, the same as scrolling. **Hover** a window to light it. **Double click** the moon at midnight to strike twelve | GSAP timeline, driven through Lenis |
-| 8 | 7:00 am | The same tree in daylight, with one gift | **Drag** the ribbon. **Click** the lid. **Double click** the paper. **Drag** the tree to turn it | Three.js, Motion, Anime.js |
-| 9 | 7:30 am | "Nirmeen", cut from paper and let down on a string, letter by letter | **Move** over a letter to swing it. **Click** a letter to ring it. **Double click** for more snow | Motion, Canvas 2D |
+| 8 | 7:00 am | The same tree in daylight, with one gift | **Click** "Open the gift", or **drag** the ribbon and **click** the lid. The tag carries the name, the note inside is Mohammed's message. **Double click** the paper. **Drag** the tree to turn it | Three.js, Motion, Anime.js |
 
 ### What moves by itself
 
@@ -111,7 +110,6 @@ Added after the first review: the sections stood still until they were touched.
 | 6 | The bells are let down and play the opening once by themselves | None: the visitor plays |
 | 7 | Second hand, twinkling stars, a sleigh across the moon, snow from midnight | Silent Night, and the clock ticks |
 | 8 | Dust in the sunlight, the present hops, the tree sways | Joy to the World |
-| 9 | Letters come down one by one and swing, snow | Silent Night |
 
 All carols are traditional or from the 19th century, out of copyright. The things on the page also have their own small sounds.
 
@@ -232,7 +230,7 @@ Christmas/
     fonts/       both typefaces and their licences
     art/         drawing helpers, houses, ornaments, card pictures
     three/       shared renderer, tree, 3D ornaments
-    sections/    window, square, tree, baking, cards, bells, midnight, morning, name
+    sections/    window, square, tree, baking, cards, bells, midnight, morning
     public/      icon
 ```
 
@@ -246,7 +244,8 @@ Christmas/
 - [x] 5. Keyboard, touch, reduced motion, phone and wide screens
 - [x] 6. Production image built and tested
 - [ ] 7. Mohammed reviews it on the PC
-- [x] Movement and sound in every section, and "Nirmeen" at the end
+- [x] Movement and sound in every section
+- [x] Name on the gift tag, "Open the gift" button, Mohammed's message inside
 - [ ] 8. Real names and messages in `src/content.ts`
 
 ## 11. Decisions
@@ -257,7 +256,8 @@ Christmas/
 | 24 Dec 2026 | Stack: Vite + TypeScript, no framework | Mohammed |
 | 24 Dec 2026 | `dev.bat` holds all Docker commands | Mohammed |
 | 24 Dec 2026 | Design approved, plus a dark section with a tree that lights on scroll and "Merry Christmas" | Mohammed |
-| 24 Dec 2026 | More movement, sound, and the name "Nirmeen" at the end of the page | Mohammed |
+| 24 Dec 2026 | More movement and sound | Mohammed |
+| 24 Dec 2026 | The page ends on the gift. Its message is used word for word, red heart included. The name is never written in a commit message | Mohammed |
 
 ## 12. Sources
 

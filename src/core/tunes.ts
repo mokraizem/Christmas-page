@@ -65,7 +65,6 @@ export const TUNES: Record<string, Tune | undefined> = {
   cards: weWish,
   midnight: silentNight,
   morning: joyToTheWorld,
-  name: silentNight,
 };
 
 const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

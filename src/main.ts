@@ -1,5 +1,4 @@
 import './styles/main.css';
-import { name } from './content';
 import { Scene, type Mount } from './core/scene';
 import { ScrollTrigger, startScroll } from './core/scroll';
 import { musicFor, startSound, toggleSound } from './core/sound';
@@ -29,7 +28,6 @@ const chapters: Chapter[] = [
   { id: 'bells', title: 'The bells', time: at(22, 0), length: 170, ground: '#17302a', tone: 'dark', load: async () => (await import('./sections/bells')).mount },
   { id: 'midnight', title: 'Almost midnight', time: at(23, 55), length: 360, ground: '#0f1f24', tone: 'dark', load: async () => (await import('./sections/midnight')).mount },
   { id: 'morning', title: 'Christmas morning', time: at(31, 0), length: 220, ground: '#c9d8d3', tone: 'light', load: async () => (await import('./sections/morning')).mount },
-  { id: 'name', title: name, time: at(31, 30), length: 150, ground: '#942219', tone: 'dark', load: async () => (await import('./sections/name')).mount },
 ];
 
 const root = document.documentElement;

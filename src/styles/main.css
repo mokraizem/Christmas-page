@@ -460,6 +460,7 @@ svg [tabindex]:focus-visible {
 }
 .note p {
   margin: 14px 0 0;
+  white-space: pre-line;
   font-size: 20px;
   line-height: 1.5;
   overflow-wrap: anywhere;

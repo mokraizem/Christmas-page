@@ -1,9 +1,10 @@
 import { animate as draw, morphTo } from 'animejs';
 import { animate } from 'motion';
 import { captions, gift as note } from '../content';
-import { INK, RED, RUST, SNOW, circle, clamp, path, poly, rect, star, words } from '../art/draw';
+import { INK, LAMP, RED, RUST, SNOW, circle, clamp, path, poly, rect, star, words } from '../art/draw';
 import { room, sunbeam } from '../art/room';
 import type { Point, Scene } from '../core/scene';
+import { scrollTo } from '../core/scroll';
 import { chime, noise } from '../core/sound';
 import { state, type Hung } from '../core/state';
 import { Tree } from '../three/tree';
@@ -53,8 +54,10 @@ export function mount(scene: Scene): void {
   });
 
   const mid = GW * 0.43 + 23;
-  const tagAt = scene.pick({ x: GW + 16, y: 34 }, { x: 150, y: 96 });
+  const tagAt = scene.pick({ x: GW + 10, y: 34 }, { x: 118, y: 64 });
   const tag = 'M0,0 L26,-16 H150 A12,12 0 0 1 162,-4 V44 A12,12 0 0 1 150,56 H26 L0,40Z';
+  const label = scene.pick({ x: mid - 108, y: 104, w: 216, h: 56, size: 26 }, { x: mid - 146, y: 158, w: 292, h: 62, size: 35 });
+
   // Dust turning in the sunlight
   const motes = Array.from({ length: 34 }, () => ({ along: Math.random(), across: Math.random(), r: 1.8 + Math.random() * 2.6, speed: 0.012 + Math.random() * 0.03 }));
   const dust = scene.svg(motes.map(({ r }) => circle(0, 0, r, '#fff')).join(''));
@@ -67,21 +70,26 @@ export function mount(scene: Scene): void {
     ${Array.from({ length: 15 }, (_, i) => poly(star(34 + Math.floor(i / 3) * 66, 52 + (i % 3) * 66 + (Math.floor(i / 3) % 2 ? 16 : 0), 11, 4.6), RUST)).join('')}
     <g class="lid live tap">${rect(-14, -46, GW + 28, 60, RED, 6)}${rect(GW * 0.64, -46, GW * 0.36 + 14, 60, '#8f2019', 6)}${rect(-14, 10, GW + 28, 6, '#7a1812')}</g>
     <g class="ribbon">${rect(mid - 23, -46, 46, GH + 46, SNOW)}${rect(mid + 7, -46, 16, GH + 46, '#cbd8d4')}
-      <g class="tag"><path d="M${mid},-30 L${tagAt.x + 16},${tagAt.y + 18}" stroke="${SNOW}" stroke-width="4" fill="none"/><g transform="translate(${tagAt.x},${tagAt.y}) rotate(4)">${path(tag, '#8ea49c', 'transform="translate(4,6)"')}${path(tag, '#fff')}<circle cx="16" cy="20" r="6" fill="#8ea49c"/>
+      <g class="tag"><path d="M${mid},-30 L${tagAt.x + 16},${tagAt.y + 18}" stroke="${SNOW}" stroke-width="4" fill="none"/><g transform="translate(${tagAt.x},${tagAt.y}) rotate(4) scale(1.3)">${path(tag, '#8ea49c', 'transform="translate(4,6)"')}${path(tag, '#fff')}<circle cx="16" cy="20" r="6" fill="#8ea49c"/>
         <text x="32" y="27" font-size="20" fill="${INK}" class="to"></text></g></g>
       <g class="bow">${path(`M${mid},-46 C${mid - 70},-130 ${mid - 150},-110 ${mid - 120},-66 C${mid - 100},-40 ${mid - 40},-44 ${mid},-46Z`, SNOW)}${path(`M${mid},-50 C${mid - 50},-96 ${mid - 104},-92 ${mid - 92},-70 C${mid - 80},-56 ${mid - 40},-52 ${mid},-50Z`, '#b9cac8')}
         ${path(`M${mid},-46 C${mid + 50},-140 ${mid + 130},-128 ${mid + 112},-80 C${mid + 96},-48 ${mid + 40},-46 ${mid},-46Z`, SNOW)}${path(`M${mid},-50 C${mid + 40},-104 ${mid + 92},-106 ${mid + 84},-82 C${mid + 72},-60 ${mid + 36},-52 ${mid},-50Z`, '#b9cac8')}</g>
       <g class="tail live grab" fill="none"><path stroke="#000" stroke-opacity="0" stroke-width="84" stroke-linecap="round"/><path stroke="#fff" stroke-width="30"/></g>
       ${rect(mid - 20, -68, 40, 34, '#e1e9e6', 8)}</g>
+    <g class="label live tap">${rect(label.x + 4, label.y + 6, label.w, label.h, '#5f120d', label.h / 2)}${rect(label.x, label.y, label.w, label.h, LAMP, label.h / 2, 'class="plate"')}<text x="${label.x + label.w / 2}" y="${label.y + label.h / 2 + label.size * 0.35}" font-size="${label.size}" text-anchor="middle" fill="${INK}">${captions.openGift}</text></g>
     <g class="wrap live tap" visibility="hidden"><g transform="translate(${scene.pick(214, 120)},${GH - 66})"><g class="hop">${path(SHEET, RUST, 'class="sheet"')}${path('M74,18 L112,-10 L142,20 L112,46Z', '#8f2019', 'class="crease"')}</g></g><path class="ball" d="${BALL}" fill="none"/></g>
   </g></g>`);
   const find = <T extends SVGElement = SVGGElement>(name: string): T => front.querySelector<T>(name)!;
   const to = find<SVGTextElement>('.to');
   to.textContent = note.tag;
   to.style.fontFamily = 'var(--text)';
+  find('.label text').style.fontFamily = 'var(--text)';
   const says = scene.say(captions.morning, { x: 890, y: 444, w: 520 }, { x: 30, y: 208, w: 540 }, INK);
 
   const paper = scene.html('div', 'note', scene.pick({ x: 846, y: 300, w: 420 }, { x: 60, y: 470, w: 480 }));
+  // It stands on the open box and grows upwards, however long the message is.
+  paper.style.top = 'auto';
+  paper.style.bottom = `${(1 - scene.pick(608, 712) / H) * 100}%`;
   paper.innerHTML = '<div><h3></h3><p></p></div>';
   paper.querySelector('h3')!.textContent = note.title;
   paper.querySelector('p')!.textContent = note.message;
@@ -91,6 +99,7 @@ export function mount(scene: Scene): void {
   const bow = find('.bow');
   const ribbon = find('.ribbon');
   const lid = find('.lid');
+  const labelNode = find('.label');
   const home: Point = { x: mid + scene.pick(232, 150), y: -86 };
   const local = (at: Point): Point => ({ x: (at.x - box.x) / box.s, y: (at.y - box.y) / box.s });
   const slackLength = Math.hypot(home.x - mid, home.y + 40);
@@ -123,7 +132,7 @@ export function mount(scene: Scene): void {
     present.setAttribute('transform', `translate(0,${(-Math.abs(Math.sin(beat * 7.85)) * 26 * hop).toFixed(1)}) rotate(${(Math.sin(beat * 15.7) * 3 * hop).toFixed(2)} ${GW / 2} ${GH})`);
     if (step === 'tied' && !pulling) drawTail({ x: home.x + Math.sin(time * 1.6) * 10, y: home.y + Math.sin(time * 2.3) * 9 });
   });
-  function untie(): void {
+  function untie(andOpen = false): void {
     if (step !== 'tied') return;
     step = 'loose';
     noise.ribbon();
@@ -136,7 +145,8 @@ export function mount(scene: Scene): void {
       },
       onComplete: () => {
         ribbon.setAttribute('visibility', 'hidden');
-        lidRock(5);
+        if (andOpen) open();
+        else lidRock(5);
       },
     });
   }
@@ -169,7 +179,7 @@ export function mount(scene: Scene): void {
       });
     },
   });
-  scene.control(tail, 'Pull the ribbon', untie);
+  scene.control(tail, 'Pull the ribbon', () => untie());
 
   // The lid
   function lidRock(push: number): void {
@@ -184,6 +194,7 @@ export function mount(scene: Scene): void {
     noise.paper();
     chime([523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98], 0.09, 0.9);
     says.textContent = captions.morningOpen;
+    labelNode.remove();
     const land = scene.pick({ x: GW - 6, y: GH - 54, turn: 352 }, { x: 30, y: GH + 30, turn: 356 });
     const put = (t: number): void => {
       const up = Math.sin(t * Math.PI) * -230;
@@ -201,6 +212,14 @@ export function mount(scene: Scene): void {
   }
   scene.on(lid, 'click', open);
   scene.control(lid, 'Lift the lid', () => (step === 'tied' ? untie() : open()));
+
+  // The label does it all in one click: ribbon, then lid.
+  const openAll = (): void => (step === 'tied' ? untie(true) : open());
+  scene.on(labelNode, 'click', openAll);
+  scene.control(labelNode, captions.openGift, openAll);
+  const plate = labelNode.querySelector('.plate')!;
+  scene.on(labelNode, 'pointerenter', () => plate.setAttribute('fill', '#ffcf6b'));
+  scene.on(labelNode, 'pointerleave', () => plate.setAttribute('fill', LAMP));
 
   // The paper
   const wrap = find('.wrap');
@@ -224,4 +243,10 @@ export function mount(scene: Scene): void {
   }
   scene.on(wrap, 'dblclick', crumple);
   scene.control(wrap, 'Crumple the paper', () => step === 'open' && crumple());
+
+  const again = scene.html('button', 'capsule inline');
+  again.type = 'button';
+  again.textContent = scene.pick('Start the evening again', 'Start again');
+  again.style.cssText = tall ? 'left:5%;top:87%' : 'left:4.5%;top:87.5%';
+  scene.on(again, 'click', () => scrollTo(0));
 }
