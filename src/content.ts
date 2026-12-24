@@ -1,4 +1,4 @@
-/** Every word on the page lives here. Replace the text in [brackets] with your own. */
+/** Every word on the page lives here. */
 
 export const captions = {
   window: 'It has been snowing since three. Wipe the glass and look out.',
@@ -25,16 +25,15 @@ export interface Greeting {
   picture: string;
   title: string;
   message: string;
-  from: string;
 }
 
 /** About sixty words fit in each message. */
 export const greetings: Greeting[] = [
-  { art: 'tree', picture: 'a fir tree on red paper', title: 'Merry Christmas', message: '[First message]', from: '[Name]' },
-  { art: 'robin', picture: 'a robin in the snow', title: 'Merry Christmas', message: '[Second message]', from: '[Name]' },
-  { art: 'noel', picture: 'the word Noel in yellow letters', title: 'Noel', message: '[Third message]', from: '[Name]' },
-  { art: 'night', picture: 'two houses under the moon', title: 'Silent night', message: '[Fourth message]', from: '[Name]' },
-  { art: 'candle', picture: 'a candle', title: 'Merry Christmas', message: '[Fifth message]', from: '[Name]' },
+  { art: 'tree', picture: 'a fir tree on red paper', title: 'Merry Christmas', message: 'Nobody is cheerful every day, and you don’t have to be. On the hard days, remember that there are people who are so glad you’re here.\nKeep your head up, dear! ❤️' },
+  { art: 'robin', picture: 'a robin in the snow', title: 'Merry Christmas', message: 'This little bird sings in the middle of winter. You’ll find your song again too, and I’ll be so happy to hear it.\nSing soon, dear! ❤️' },
+  { art: 'noel', picture: 'the word Noel in yellow letters', title: 'Noel', message: 'I hope today brings you one good laugh, something warm to drink and somebody to hug. You deserve all three.\nSmile, dear! ❤️' },
+  { art: 'night', picture: 'two houses under the moon', title: 'Silent night', message: 'If tonight feels too quiet, you’re still not alone. Somebody is thinking of you right now and hoping you’re all right.\nSleep well, dear! ❤️' },
+  { art: 'candle', picture: 'a candle', title: 'Merry Christmas', message: 'One small light is enough for a dark room, and you’ve been that light for other people. Tonight, let them be yours.\nShine on, dear! ❤️' },
 ];
 
 export const gift = {

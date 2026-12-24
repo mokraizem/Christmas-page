@@ -129,17 +129,16 @@ export function mount(scene: Scene): void {
   });
 }
 
-function read(scene: Scene, { art, title, message, from }: Greeting, card: SVGGElement): void {
+function read(scene: Scene, { art, title, message }: Greeting, card: SVGGElement): void {
   const dialog = document.createElement('dialog');
   dialog.className = 'reader';
   dialog.setAttribute('aria-label', title);
   dialog.dataset.lenisPrevent = '';
   const face = scene.tall ? [340, 256] : [366, 536];
   const front = `<div><svg viewBox="0 0 ${face[0]} ${face[1]}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${picture(art, face[0]!, face[1]!)}</svg></div>`;
-  dialog.innerHTML = `<article class="folded"><div class="leaf">${front}${front}</div><div class="inside"><h3></h3><p></p><footer><span></span><button type="button" class="capsule">Close card</button></footer></div></article>`;
+  dialog.innerHTML = `<article class="folded"><div class="leaf">${front}${front}</div><div class="inside"><h3></h3><p></p><footer><button type="button" class="capsule">Close card</button></footer></div></article>`;
   dialog.querySelector('h3')!.textContent = title;
   dialog.querySelector('p')!.textContent = message;
-  dialog.querySelector('footer span')!.textContent = from;
   document.body.append(dialog);
   holdScroll(true);
   noise.paper();

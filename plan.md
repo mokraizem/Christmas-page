@@ -1,7 +1,7 @@
 # Christmas page: plan
 
 Last updated: 24 December 2026
-Status: **all eight sections are built and tested in Docker, with movement and sound throughout. Open: Mohammed's review, and the real names and messages.**
+Status: **live at https://mokraizem-christmas.vercel.app. All text is final unless Mohammed changes it.**
 
 ## 1. Project rules
 
@@ -24,9 +24,7 @@ Assumed, easy to change:
 - English, for family and friends.
 - Sound is on by default (asked for by Mohammed). Browsers keep a page silent until the first click or key press, so the page shows a yellow "Play the music" button and starts at the first click anywhere. Turning it off is remembered.
 
-Still needed from Mohammed, in `src/content.ts`:
-
-- Names and messages for the five cards. They are in [brackets] now.
+The five card messages were written by Claude at Mohammed's request, in the spirit of the gift message, without sender names. All text is in `src/content.ts`.
 
 ## 3. Stack
 
@@ -165,7 +163,7 @@ Apple's design system is written for apps, so the numbers marked as ours are tra
 | Glass as decoration | Glass on the toolbar only |
 | The same fade-in everywhere | No scroll fade-ins. Things move because of a hand, the clock or a physical cause |
 | Emoji, sparkles, stock or AI pictures | Drawn SVG and modelled objects made for this page |
-| Vague copy, invented quotes | Short, plain lines. Messages come from Mohammed or are left out |
+| Vague copy, invented quotes | Short, plain lines. Messages come from Mohammed or are written at Mohammed's request |
 
 Two rules pull against this one:
 
@@ -243,10 +241,11 @@ Christmas/
 - [x] 4. All eight sections
 - [x] 5. Keyboard, touch, reduced motion, phone and wide screens
 - [x] 6. Production image built and tested
-- [ ] 7. Mohammed reviews it on the PC
+- [x] 7. Mohammed reviewed it on the PC
+- [x] Online on Vercel. The project is linked to the GitHub repo, so each push to `main` updates the live page. Vercel builds it itself; Docker stays the only environment for local work
 - [x] Movement and sound in every section
 - [x] Name on the gift tag, "Open the gift" button, Mohammed's message inside
-- [ ] 8. Real names and messages in `src/content.ts`
+- [x] 8. Messages in `src/content.ts`
 
 ## 11. Decisions
 
@@ -258,6 +257,7 @@ Christmas/
 | 24 Dec 2026 | Design approved, plus a dark section with a tree that lights on scroll and "Merry Christmas" | Mohammed |
 | 24 Dec 2026 | More movement and sound | Mohammed |
 | 24 Dec 2026 | The page ends on the gift. Its message is used word for word, red heart included. The name is never written in a commit message | Mohammed |
+| 24 Dec 2026 | Published on Vercel as `mokraizem-christmas` | Mohammed |
 
 ## 12. Sources
 
