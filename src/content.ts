@@ -14,7 +14,7 @@ export const captions = {
   bellsDone: `That was it. ${touch ? 'Double-tap' : 'Double-click'} the beam to hear what you played.`,
   midnight: 'Everyone is asleep but one. Pull the red hand to midnight.',
   midnightStruck: `Midnight. ${touch ? 'Double-tap' : 'Double-click'} the moon and it strikes twelve.`,
-  morning: 'It snowed all night. This one has your name on it.',
+  morning: 'It snowed all night. The last gift is for you.',
   morningOpen: `${touch ? 'Double-tap' : 'Double-click'} the paper to crumple it.`,
   openGift: 'Open the gift',
 };
@@ -32,15 +32,21 @@ export interface Greeting {
 
 /** About sixty words fit in each message. */
 export const greetings: Greeting[] = [
-  { art: 'tree', picture: 'a fir tree on red paper', title: 'Merry Christmas', message: 'Nobody is cheerful every day, and you don’t have to be. On the hard days, remember that there are people who are so glad you’re here.\nKeep your head up, dear! ❤️' },
-  { art: 'robin', picture: 'a robin in the snow', title: 'Merry Christmas', message: 'This little bird sings in the middle of winter. You’ll find your song again too, and I’ll be so happy to hear it.\nSing soon, dear! ❤️' },
-  { art: 'noel', picture: 'the word Noel in yellow letters', title: 'Noel', message: 'I hope today brings you one good laugh, something warm to drink and somebody to hug. You deserve all three.\nSmile, dear! ❤️' },
-  { art: 'night', picture: 'two houses under the moon', title: 'Silent night', message: 'If tonight feels too quiet, you’re still not alone. Somebody is thinking of you right now and hoping you’re all right.\nSleep well, dear! ❤️' },
-  { art: 'candle', picture: 'a candle', title: 'Merry Christmas', message: 'One small light is enough for a dark room, and you’ve been that light for other people. Tonight, let them be yours.\nShine on, dear! ❤️' },
+  { art: 'tree', picture: 'a fir tree on red paper', title: 'Merry Christmas', message: 'A tree goes up one branch at a time, and so does a good website. Tell me what yours should do, and we’ll agree on the first step together.\nLet’s start small and build it well.' },
+  { art: 'robin', picture: 'a robin in the snow', title: 'Merry Christmas', message: 'This bird doesn’t wait for spring to sing. Your website doesn’t have to wait either. Send me the idea as it is, even half finished.\nI’d like to hear it.' },
+  { art: 'noel', picture: 'the word Noel in yellow letters', title: 'Noel', message: 'Four letters, and everybody knows what it means. Tell me in one sentence what you need: a website, an online shop, a booking system. That’s enough to start.\nThe details can come later.' },
+  { art: 'night', picture: 'two houses under the moon', title: 'Silent night', message: 'Good ideas often turn up when the house is quiet. If one is keeping you awake tonight, write it down and send it to me in the morning.\nWe’ll make a plan for it.' },
+  { art: 'candle', picture: 'a candle', title: 'Merry Christmas', message: 'One light is enough to see the whole room. One honest talk can do the same for your project: what you need, what it costs and when it’s ready.\nThen we sign and begin.' },
 ];
 
+export const contact = {
+  email: 'kraizemmo@gmail.com',
+  phone: '+970 593 661 876',
+  github: 'github.com/mokraizem',
+};
+
 export const gift = {
-  tag: 'To Nirmeen',
+  tag: 'To Client',
   title: 'Merry Christmas',
-  message: 'There is people who care for you and love to see you happy in the end .\nCheer up Dear ! ❤️',
+  message: 'I’m Mohammed, and I build websites and web apps. If you need one in the new year, I’d like to build it with you.\nLet’s sign the contract and get started.',
 };

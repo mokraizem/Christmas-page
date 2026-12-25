@@ -24,7 +24,7 @@ Assumed, easy to change:
 - English, for family and friends.
 - Sound is on by default (asked for by Mohammed). Browsers keep a page silent until the first click or key press, so the page shows a yellow "Play the music" button and starts at the first click anywhere. Turning it off is remembered.
 
-The five card messages were written by Claude at Mohammed's request, in the spirit of the gift message, without sender names. All text is in `src/content.ts`.
+The page speaks to possible clients since 25 December 2026. The gift message and the five card messages invite them to sign a contract with Mohammed, and were written by Claude at Mohammed's request. They offer websites and web apps, as shown by Mohammed's public GitHub projects. The note in the gift links to email, phone and GitHub, and every opened card shows the email address. All text and the contact details are in `src/content.ts`.
 
 ## 3. Stack
 
@@ -92,7 +92,7 @@ The Three.js WebGPU build measures 230 KB, and a maintainer says swapping render
 | 5 | 8:30 pm | Cards hung on a string | **Hover** swings a card. **Drag** slides it. **Double click** opens it | Motion |
 | 6 | 10:00 pm | Eight bells | **Hover** nudges, harder when faster. **Click** or keys 1 to 8 ring. **Double click** the beam replays | Motion, Web Audio |
 | 7 | 11:55 pm | The house going to sleep | **Drag** the red hand, the same as scrolling. **Hover** a window to light it. **Double click** the moon at midnight to strike twelve | GSAP timeline, driven through Lenis |
-| 8 | 7:00 am | The same tree in daylight, with one gift | **Click** "Open the gift", or **drag** the ribbon and **click** the lid. The tag carries the name, the note inside is Mohammed's message. **Double click** the paper. **Drag** the tree to turn it | Three.js, Motion, Anime.js |
+| 8 | 7:00 am | The same tree in daylight, with one gift | **Click** "Open the gift", or **drag** the ribbon and **click** the lid. The tag says "To Client", the note inside invites them to work together and has email, phone and GitHub links. **Double click** the paper. **Drag** the tree to turn it | Three.js, Motion, Anime.js |
 
 ### What moves by itself
 
@@ -260,6 +260,8 @@ Christmas/
 | 24 Dec 2026 | More movement and sound | Mohammed |
 | 24 Dec 2026 | The page ends on the gift. Its message is used word for word, red heart included. The name is never written in a commit message | Mohammed |
 | 24 Dec 2026 | Published on Vercel as `mokraizem-christmas` | Mohammed |
+| 25 Dec 2026 | The page is for possible clients: the tag says "To Client", new gift and card messages | Mohammed |
+| 25 Dec 2026 | Contact by email, phone and GitHub, shown publicly on the page | Mohammed |
 
 ## 12. Sources
 

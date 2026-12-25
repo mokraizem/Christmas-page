@@ -1,6 +1,6 @@
 import { animate as draw, morphTo } from 'animejs';
 import { animate } from 'motion';
-import { captions, gift as note } from '../content';
+import { captions, contact, gift as note } from '../content';
 import { INK, LAMP, RED, RUST, SNOW, circle, clamp, path, poly, rect, star, words } from '../art/draw';
 import { room, sunbeam } from '../art/room';
 import type { Point, Scene } from '../core/scene';
@@ -86,11 +86,19 @@ export function mount(scene: Scene): void {
   find('.label text').style.fontFamily = 'var(--text)';
   const says = scene.say(captions.morning, { x: 890, y: 444, w: 520 }, { x: 30, y: 208, w: 540 }, INK);
 
-  const paper = scene.html('div', 'note', scene.pick({ x: 846, y: 300, w: 420 }, { x: 60, y: 470, w: 480 }));
+  const paper = scene.html('div', 'note', scene.pick({ x: 800, y: 300, w: 510 }, { x: 40, y: 470, w: 520 }));
   // It stands on the open box and grows upwards, however long the message is.
   paper.style.top = 'auto';
   paper.style.bottom = `${(1 - scene.pick(608, 712) / H) * 100}%`;
-  paper.innerHTML = '<div><h3></h3><p></p></div>';
+  const links = [
+    ['Email', contact.email, `mailto:${contact.email}`],
+    ['Call', contact.phone, `tel:${contact.phone.replaceAll(' ', '')}`],
+    ['GitHub', contact.github, `https://${contact.github}`],
+  ];
+  // The addresses in full where there is room, and three buttons on a phone.
+  paper.innerHTML = `<div><h3></h3><p></p><nav aria-label="Contact">${links
+    .map(([name, address, href]) => `<a href="${href}" aria-label="${name}: ${address}"${href!.startsWith('https') ? ' target="_blank" rel="noopener"' : ''}>${tall ? name : address}</a>`)
+    .join('')}</nav></div>`;
   paper.querySelector('h3')!.textContent = note.title;
   paper.querySelector('p')!.textContent = note.message;
 

@@ -1,5 +1,5 @@
 import { animate, hover, motionValue } from 'motion';
-import { captions, greetings, type CardArt, type Greeting } from '../content';
+import { captions, contact, greetings, type CardArt, type Greeting } from '../content';
 import { RED, line, rect, words } from '../art/draw';
 import { picture } from '../art/greeting';
 import type { Point, Scene } from '../core/scene';
@@ -139,7 +139,7 @@ function read(scene: Scene, { art, title, message }: Greeting, card: SVGGElement
   dialog.dataset.lenisPrevent = '';
   const face = scene.tall ? [340, 256] : [366, 536];
   const front = `<div><svg viewBox="0 0 ${face[0]} ${face[1]}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${picture(art, face[0]!, face[1]!)}</svg></div>`;
-  dialog.innerHTML = `<article class="folded"><div class="leaf">${front}${front}</div><div class="inside"><h3></h3><p></p><footer><button type="button" class="capsule">Close card</button></footer></div></article>`;
+  dialog.innerHTML = `<article class="folded"><div class="leaf">${front}${front}</div><div class="inside"><h3></h3><p></p><footer><a href="mailto:${contact.email}">${contact.email}</a><button type="button" class="capsule" autofocus>Close card</button></footer></div></article>`;
   dialog.querySelector('h3')!.textContent = title;
   dialog.querySelector('p')!.textContent = message;
   document.body.append(dialog);
