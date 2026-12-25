@@ -194,6 +194,8 @@ export function mount(scene: Scene): void {
     noise.paper();
     chime([523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98], 0.09, 0.9);
     says.textContent = captions.morningOpen;
+    // The letter covers the usual place on a phone.
+    if (tall) scene.place(says, { x: 30, y: 14, w: 540 });
     labelNode.remove();
     const land = scene.pick({ x: GW - 6, y: GH - 54, turn: 352 }, { x: 30, y: GH + 30, turn: 356 });
     const put = (t: number): void => {
@@ -241,12 +243,12 @@ export function mount(scene: Scene): void {
     draw(find('.crease'), { scale: 0.72, translateX: 30, translateY: 22, duration: 460, ease: 'out(3)' });
     draw(hop, { translateY: [0, -46, 0, -14, 0], duration: 760, ease: 'inOut(2)' });
   }
-  scene.on(wrap, 'dblclick', crumple);
+  scene.twice(wrap, crumple);
   scene.control(wrap, 'Crumple the paper', () => step === 'open' && crumple());
 
   const again = scene.html('button', 'capsule inline');
   again.type = 'button';
   again.textContent = scene.pick('Start the evening again', 'Start again');
-  again.style.cssText = tall ? 'left:5%;top:87%' : 'left:4.5%;top:87.5%';
+  again.style.cssText = tall ? 'left:5%;top:80%' : 'left:4.5%;top:87.5%';
   scene.on(again, 'click', () => scrollTo(0));
 }

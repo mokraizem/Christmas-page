@@ -149,7 +149,7 @@ export function mount(scene: Scene): void {
     scene.control(node, `Bell ${i + 1}`, () => play(i));
     scene.cleanup(hover(node, (_, event) => push(Math.max(-70, Math.min(70, -event.movementX * 4 || 12)))));
   });
-  for (const beam of svg.querySelectorAll<SVGGElement>('.beam')) scene.on(beam, 'dblclick', replay);
+  for (const beam of svg.querySelectorAll<SVGGElement>('.beam')) scene.twice(beam, replay);
   scene.control(svg.querySelector<SVGGElement>('.beam')!, 'Replay what you played', replay);
   scene.on(window, 'keydown', (event) => {
     const i = Number(event.key) - 1;

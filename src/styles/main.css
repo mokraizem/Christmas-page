@@ -80,6 +80,8 @@ button {
   height: 100svh;
   overflow: clip;
   background: var(--ground);
+  /* No zoom on a double tap. */
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -367,7 +369,6 @@ svg [tabindex]:focus-visible {
   position: relative;
   border-radius: var(--card-radius) 0 0 var(--card-radius);
   transform-origin: 100% 50%;
-  transform-style: preserve-3d;
 }
 .leaf div {
   position: absolute;
@@ -375,7 +376,11 @@ svg [tabindex]:focus-visible {
   padding: var(--card-pad);
   border-radius: inherit;
   background: #e4ece8;
-  backface-visibility: hidden;
+}
+/* Two sides of one leaf: past the upright the other side shows. Safari can get `backface-visibility` wrong. */
+.leaf.over div:first-child,
+.leaf:not(.over) div + div {
+  visibility: hidden;
 }
 .leaf div + div {
   border-radius: 0 var(--card-radius) var(--card-radius) 0;

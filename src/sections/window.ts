@@ -342,7 +342,7 @@ export async function mount(scene: Scene): Promise<void> {
       onComplete: () => (clumps.innerHTML = ''),
     });
   }
-  scene.on(front.querySelector('.sill')!, 'dblclick', knock);
+  scene.twice(front.querySelector('.sill')!, knock);
 
   // Falling snow and slow breath, one loop
   const flakes = Array.from({ length: scene.pick(170, 100) }, () => ({ x: Math.random() * W, y: Math.random() * sill, r: 2 + Math.random() * 4.2 }));

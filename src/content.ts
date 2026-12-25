@@ -1,18 +1,21 @@
 /** Every word on the page lives here. */
 
+/** Phones and tablets are tapped, not clicked. */
+const touch = matchMedia('(pointer: coarse)').matches;
+
 export const captions = {
   window: 'It has been snowing since three. Wipe the glass and look out.',
   squareDark: 'Five o’clock, and the square is still dark. Keep scrolling.',
-  squareLit: 'Drag the tree to turn it. Click it to change the lights.',
+  squareLit: `Drag the tree to turn it. ${touch ? 'Tap' : 'Click'} it to change the lights.`,
   tree: 'Home again, and the box is down from the attic. Hang what you like, where you like.',
   baking: 'Cut, ice, eat. The first tray is only for tasting.',
-  cards: 'Five cards came this week. Double-click one to read it.',
+  cards: `Five cards came this week. ${touch ? 'Tap' : 'Double-click'} one to read it.`,
   bells: 'Eight bells, low to high. “Jingle Bells” starts like this:',
-  bellsDone: 'That was it. Double-click the beam to hear what you played.',
+  bellsDone: `That was it. ${touch ? 'Double-tap' : 'Double-click'} the beam to hear what you played.`,
   midnight: 'Everyone is asleep but one. Pull the red hand to midnight.',
-  midnightStruck: 'Midnight. Double-click the moon and it strikes twelve.',
+  midnightStruck: `Midnight. ${touch ? 'Double-tap' : 'Double-click'} the moon and it strikes twelve.`,
   morning: 'It snowed all night. This one has your name on it.',
-  morningOpen: 'Double-click the paper to crumple it.',
+  morningOpen: `${touch ? 'Double-tap' : 'Double-click'} the paper to crumple it.`,
   openGift: 'Open the gift',
 };
 

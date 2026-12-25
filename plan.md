@@ -118,6 +118,8 @@ Rules for all sections:
 - Each action has a visible cue in the scene, such as a clear patch already wiped in the frost. No instruction badges.
 - Double click is always an extra. Nothing essential hides behind it.
 - Everything also works by touch and by keyboard. Apple asks for a simple alternative to every gesture.
+- On a phone one tap opens a card, and the other double clicks are double taps, paired up in `Scene.twice`. iPhone browsers do not send `dblclick` dependably. The captions say "tap" there.
+- Touch is tested in WebKit, the engine of Safari on the iPhone, not only in Chromium.
 - Hung ornaments are saved in the browser and used again in section 8.
 
 ## 5. Apple design rules

@@ -166,6 +166,34 @@ export class Scene {
     target.addEventListener(type, act as EventListener, { ...options, signal: this.signal });
   }
 
+  /**
+   * A double click, or two quick taps. Phones do not send `dblclick` dependably, so taps are paired
+   * up here and the browser's own event only counts when it comes from a mouse.
+   */
+  twice(target: Element, act: (event: MouseEvent) => void): void {
+    let fingers = false;
+    let down: PointerEvent | null = null;
+    let first: PointerEvent | null = null;
+    const apart = (a: PointerEvent, b: PointerEvent): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    this.on(target, 'pointerdown', (event) => {
+      fingers = event.pointerType !== 'mouse';
+      down = fingers && event.isPrimary ? event : null;
+    });
+    this.on(target, 'pointercancel', () => (down = first = null));
+    this.on(target, 'pointerup', (event) => {
+      if (!down || down.pointerId !== event.pointerId) return;
+      const tap = apart(down, event) < 12;
+      down = null;
+      if (!tap) return void (first = null);
+      if (first && event.timeStamp - first.timeStamp < 450 && apart(first, event) < 40) {
+        first = null;
+        // After the drag handlers have heard this tap too, as with a mouse.
+        window.setTimeout(() => !this.signal.aborted && act(event));
+      } else first = event;
+    });
+    this.on(target, 'dblclick', (event) => !fingers && act(event));
+  }
+
   /** Where a pointer is, in stage units. */
   point(event: { clientX: number; clientY: number }): Point {
     const box = this.stage.getBoundingClientRect();

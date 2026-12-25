@@ -312,7 +312,7 @@ export function mount(scene: Scene): void {
     biscuits.splice(biscuits.indexOf(biscuit), 1);
     biscuit.node.remove();
   }
-  scene.on(shelf, 'dblclick', (event) => {
+  scene.twice(shelf, (event) => {
     const at = scene.point(event);
     const biscuit = biscuitAt(at);
     if (biscuit) bite(biscuit, local(biscuit, at));

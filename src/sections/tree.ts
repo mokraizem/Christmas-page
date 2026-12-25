@@ -241,7 +241,7 @@ export function mount(scene: Scene): void {
       held = null;
     },
   });
-  scene.on(view.canvas, 'dblclick', (event) => {
+  scene.twice(view.canvas, (event) => {
     const piece = pieceAt(scene.point(event));
     if (!piece || !scene.moving) return;
     chime([1567.98, 1318.51, 1046.5, 1318.51, 1567.98, 2093], 0.09, 0.5);

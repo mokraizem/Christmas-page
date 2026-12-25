@@ -174,6 +174,6 @@ export function mount(scene: Scene): void {
     strokes.call(stopStriking, [], 12 * 1.15 + 1.5);
   }
   const moonNode = svg.querySelector<SVGGElement>('.moon')!;
-  scene.on(moonNode, 'dblclick', strikeTwelve);
+  scene.twice(moonNode, strikeTwelve);
   scene.control(moonNode, 'Strike twelve', strikeTwelve);
 }

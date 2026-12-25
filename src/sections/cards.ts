@@ -118,7 +118,9 @@ export function mount(scene: Scene): void {
         // The card trails behind the peg.
         if (scene.moving) animate(angle, rest + Math.max(-24, Math.min(24, velocity * 0.02)), { type: 'spring', stiffness: 120, damping: 12 });
       },
-      end(_, moved) {
+      end(_, moved, event) {
+        // One tap opens a card. With a mouse it takes a double click.
+        if (!moved && event.type === 'pointerup' && event.pointerType !== 'mouse') read(scene, greeting, node);
         if (!moved) return;
         if (scene.moving) animate(x, x.get(), { type: 'inertia', velocity: velocity * 0.6, power: 0.3, timeConstant: 180, min: half - 20, max: W - half + 20, bounceStiffness: 220, bounceDamping: 18 });
         swing(velocity * 0.08);
@@ -130,6 +132,7 @@ export function mount(scene: Scene): void {
 }
 
 function read(scene: Scene, { art, title, message }: Greeting, card: SVGGElement): void {
+  if (document.querySelector('.reader')) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'reader';
   dialog.setAttribute('aria-label', title);
@@ -148,16 +151,27 @@ function read(scene: Scene, { art, title, message }: Greeting, card: SVGGElement
   const leaf = dialog.querySelector<HTMLElement>('.leaf')!;
   const axis = scene.tall ? 'rotateX' : 'rotateY';
   const shut = scene.tall ? -180 : 180;
+  let angle = 0;
+  const turn = (degrees: number): void => {
+    angle = degrees;
+    leaf.style.transform = degrees ? `${axis}(${degrees}deg)` : '';
+    leaf.classList.toggle('over', Math.abs(degrees) > 90);
+  };
+  let opening: { stop(): void } | undefined;
   if (scene.moving) {
+    turn(shut);
     animate(dialog.firstElementChild!, { y: [60, 0], rotate: [-5, 0] }, { type: 'spring', stiffness: 170, damping: 20 });
-    animate(leaf, { [axis]: [shut, 0] }, { type: 'spring', stiffness: 60, damping: 14, delay: 0.12 });
+    opening = animate(shut, 0, { type: 'spring', stiffness: 60, damping: 14, delay: 0.12, onUpdate: turn });
   }
+  // The second tap of a double tap lands on the open card and must not shut it again.
+  const opened = performance.now();
   let closing = false;
   const close = async (): Promise<void> => {
-    if (closing) return;
+    if (closing || performance.now() - opened < 500) return;
     closing = true;
+    opening?.stop();
     noise.paper();
-    if (scene.moving) await animate(leaf, { [axis]: shut }, { duration: 0.32, ease: 'easeIn' });
+    if (scene.moving) await animate(angle, shut, { duration: 0.32, ease: 'easeIn', onUpdate: turn });
     dialog.close();
     dialog.remove();
     holdScroll(false);

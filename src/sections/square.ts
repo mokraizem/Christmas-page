@@ -187,14 +187,14 @@ export function mount(scene: Scene): void {
     view.canvas,
     turning(scene, tree, view.wake, {
       idle: () => (reached ? 0.14 : 0),
-      click(at) {
-        // Wait to see whether a second click follows.
+      click(at, event) {
+        // Wait to see whether a second click follows. Taps come slower.
         window.clearTimeout(single);
-        single = window.setTimeout(() => recolour((at.x - foot.x) / UNIT, (foot.y - at.y) / UNIT), 240);
+        single = window.setTimeout(() => recolour((at.x - foot.x) / UNIT, (foot.y - at.y) / UNIT), event.pointerType === 'mouse' ? 240 : 460);
       },
     }),
   );
-  scene.on(view.canvas, 'dblclick', () => {
+  scene.twice(view.canvas, () => {
     window.clearTimeout(single);
     chase();
   });

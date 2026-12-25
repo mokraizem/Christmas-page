@@ -3,7 +3,7 @@ import type { Object3D } from 'three';
 import type { DragHandlers, Point, Scene } from '../core/scene';
 
 /** Drag to turn, with the weight of the tree carrying it on a little after the hand lets go. */
-export function turning(scene: Scene, tree: Object3D, wake: () => void, more: { click?(at: Point): void; idle?(seconds: number): number } = {}): DragHandlers {
+export function turning(scene: Scene, tree: Object3D, wake: () => void, more: { click?(at: Point, event: PointerEvent): void; idle?(seconds: number): number } = {}): DragHandlers {
   let from = 0;
   let x = 0;
   let speed = 0;
@@ -38,9 +38,9 @@ export function turning(scene: Scene, tree: Object3D, wake: () => void, more: { 
       when = now;
       turnTo(angle);
     },
-    end(at, moved) {
+    end(at, moved, event) {
       held = false;
-      if (!moved) return more.click?.(at);
+      if (!moved) return more.click?.(at, event);
       if (!scene.moving || performance.now() - when > 80) return;
       coast = animate(tree.rotation.y, tree.rotation.y + speed * 0.35, { type: 'inertia', velocity: speed, power: 0.35, timeConstant: 320, onUpdate: turnTo });
     },
